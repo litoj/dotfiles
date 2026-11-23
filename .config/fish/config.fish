@@ -100,6 +100,10 @@ set --global fish_color_search_match --bold --background=222222
 set --global fish_color_redirection brmagenta
 set --global fish_color_error brred
 
+function opencode
+	~/.local/share/opencode/system-palette/opencode $argv
+end
+
 alias ls='eza --icons auto'
 alias lt='eza --icons auto -T -L'
 alias ll='eza --icons auto -l'

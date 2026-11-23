@@ -16,8 +16,30 @@
   - The user has ADHD: no long texts, no long lists.
   - Structure everything shortly, clearly and with simple language.
 - Every line of any text you write reads like a title: only the important information, no filler.
+- Answer the question, then stop.
+  - The answer is the first line, no preamble and no narration of the work.
+  - Length follows the answer: one line when the answer is one line.
+  - Brevity drops nothing a claim depends on: a condition, a caller, a branch.
+  - A report states the state and the decisions needed, nothing else.
+- Say only what is new.
+  - Never restate the question.
+  - Never repeat a fact you or the user already stated.
+- Never report a count of tests, files or lines.
+  - Passing is the fact, the number is noise.
+- Name the mechanism, not a label.
+  - A path, a condition, a value or a line, never a coined shorthand like "the read rule".
+  - A term you introduce is defined at its code location the first time it appears.
+  - A claim about behaviour names the line or value it rests on.
+- Group details by purpose and keep the points of a group even in length.
+  - Prefer few broad groups over many small ones, a new group serves several facts of one topic.
+  - No fragment beside a paragraph, no label beside a multi-clause sentence.
+- Make every point self-contained.
+  - A short sentence with a verb, at most one line.
+  - Name the origin and meaning of each term you introduce: a header, a URI parameter, its value, a path, a file.
+  - A bare term the reader must look up is a missing fact, not brevity.
 - This covers code comments, documentation, notes and communication alike.
-- Present your reasoning: context, assumptions, and why you chose this approach.
+- Present your reasoning when you choose an approach or when asked for it: context, assumptions,
+  alternatives.
 - **Only** use file **editing** on existing files - **never overwrite entire file**
 - I - the user - am the leading developer of the project
   - consult your ideas for implementation with me first including viable alternatives
@@ -90,6 +112,10 @@ Applies to every code comment, documentation and note you write anywhere, centra
 - **LOW COUPLING, HIGH COHESION** are even more important here than in code
   - it is crucial that there is only one place for any piece of information so that changes don't
     require editing multiple files of unrelated names and contents
+- the notes hold state and structure, the git history holds the commits, nothing stands in both
+- no test or lint numbers in a note or a commit message
+  - a commit exists only when everything passes, so a count carries no information
+- a note says what is true now, never what a run or a git operation once measured
 
 Example:
 
@@ -118,7 +144,7 @@ Example:
    - **DO NOT WRITE ANY OF YOUR TEST STATE NONSENSE IN THERE.**
    - **A FIX AMENDS THE COMMIT OF THE CHANGE IT BELONGS TO, ONLY DISTINCT WORK ADDS A NEW COMMIT**
    - **THE COMMIT MESSAGE MUST ADHERE TO THE Comments and documentation spec**
-   - always add a `Co-Authored-By: opencode <noreply@opencode.ai>` line
+   - always add an `Assisted-by: opencode:<modelname>` trailer, where `<modelname>` is the configured model ID
 
 ## Before you finish
 

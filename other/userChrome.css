@@ -9,7 +9,6 @@
 	}
 	#urlbar-background {
 		box-shadow: 0 0 5px #ccc !important;
-		margin: 1px !important;
 		background: #fff !important;
 	}
 }
@@ -28,6 +27,21 @@
 		background: #000 !important;
 	}
 }
+#identity-box > .identity-box-button {
+	margin: -4px 2px -4px 2px !important;
+	padding-inline: 6px !important;
+	border-radius: 5px !important;
+}
+.urlbar-background, .urlbar-input-container {
+	margin: -2px 2px -2px 2px !important;
+	border-radius: 5px !important;
+}
+.urlbar-icon {
+	/* margin: -5px !important; */
+}
+toolbarbutton > *, #urlbar-input-container > *  {
+	border-radius: 5px !important;
+}
 #nav-bar {
 	box-shadow: none !important;
 	background: #ffffff15 !important;
@@ -36,6 +50,7 @@
 .tab-background {
   max-height: 34px !important;
   min-height: 34px !important;
+	border-radius: 5px !important;
 }
 .tab-content:is([selected],[multiselected]) {
   margin: 2px 0 0 0 !important;

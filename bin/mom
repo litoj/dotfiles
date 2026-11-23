@@ -866,7 +866,7 @@ subtitles() {
 pickSong() {
 	declare -n _choice=$1
 	if ((SCRIPT_OPTS['guiPicker'] > 0)); then
-		local cmd=(rofi -dmenu -i -multi-select -p "$4" -theme-str 'window {width: 50%;}')
+		local cmd=(rofi -sorting-method fzf-v2 -no-tokenize -dmenu -i -multi-select -p "$4" -theme-str 'window {width: 50%;}')
 	else
 		local cmd=(fzf -m --prompt "$4: ")
 	fi

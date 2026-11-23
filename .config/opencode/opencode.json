@@ -22,12 +22,16 @@
 			"effect": "allow"
 		}
 	],
-  "mcpServers": {
-    "brave-search": {
-      "command": "npx",
-      "args": ["-y", "@anthropic/brave-search-mcp"]
-    }
-  },
+	// The server reads BRAVE_API_KEY from its inherited environment.
+	// fish exports it as a universal variable, so this tracked file holds no key.
+	"mcp": {
+		"servers": {
+			"brave-search": {
+				"type": "local",
+				"command": ["npx", "-y", "@brave/brave-search-mcp-server", "--transport", "stdio"]
+			}
+		}
+	},
 	"provider": {
 		"e-infra": {
 			"npm": "@ai-sdk/openai-compatible",
@@ -39,13 +43,10 @@
 				"mini": {
 					"limit": {"input": 200000, "context": 200000, "output": 100000}
 				},
-				"thinker": {
+				"kimi-k3": {
 					"limit": {"input": 1000000, "context": 1000000, "output": 128000}
 				},
 				"kimi-k3.1-pro": {
-					"limit": {"input": 1000000, "context": 1000000, "output": 128000}
-				},
-				"coder": {
 					"limit": {"input": 1000000, "context": 1000000, "output": 128000}
 				},
 				"deepseek-v4.1-flash-thinking": {

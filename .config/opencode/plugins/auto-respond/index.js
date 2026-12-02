@@ -3,6 +3,7 @@ import { Service } from "@opencode/client/service"
 import { Plugin } from "@opencode/plugin"
 import { createCompletionHandler, summaryPrompt } from "./completion.js"
 import { createAutoResponder } from "./responder.js"
+import { setTPMRetryDelay } from "./retry.js"
 import { createAutoScheduler, watchAutoSessions } from "./scheduler.js"
 import { createWorkerLimit, readWorkerState } from "./worker-limit.js"
 
@@ -43,6 +44,7 @@ export default Plugin.define({
         ctx.storage.remove(summaryKey(event.sessionID)),
       ])
     })
+    await ctx.session.hook("retry", setTPMRetryDelay)
     await ctx.tool.hook(
       "execute.after",
       createWorkerLimit({ client, interrupt: (input) => ctx.session.interrupt(input) }),

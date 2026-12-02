@@ -1,8 +1,8 @@
 {
   "$schema": "https://opencode.ai/v2/cli.json",
   "theme": {
-    "name": "system",
-    "mode": "system"
+    "name": "foot",
+    "mode": "dark"
   },
   "diffs": {
     "wrap": "word"
@@ -11,9 +11,10 @@
     "sidebar": "hide",
     "scrollbar": false,
     "thinking": "hide",
-    "new_location": "launch",
+    "new_location": "inherit",
     "permissions": "prompt",
-    "verbosity": "low"
+    "verbosity": "low",
+    "markdown": "rendered"
   },
   "animations": false,
   "keybinds": {

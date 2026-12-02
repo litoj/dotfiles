@@ -19,12 +19,28 @@ const retryInput = ({
   },
 })
 
-test("uses a fixed 55-second delay for a TPM rate limit", () => {
+test("uses the provider's exact TPM retry duration", () => {
   const input = retryInput()
 
   setTPMRetryDelay(input)
 
-  assert.deepEqual(input.decision, { retry: true, delay: 55_000 })
+  assert.deepEqual(input.decision, { retry: true, delay: 7000 })
+})
+
+test("uses millisecond waits from TPM error messages", () => {
+  const input = retryInput({ message: "Rate limit reached for TPM. Please wait 600ms." })
+
+  setTPMRetryDelay(input)
+
+  assert.deepEqual(input.decision, { retry: true, delay: 1000 })
+})
+
+test("rounds fractional-second waits up to a whole second", () => {
+  const input = retryInput({ message: "Rate limit reached for TPM. Please wait 60.1s." })
+
+  setTPMRetryDelay(input)
+
+  assert.deepEqual(input.decision, { retry: true, delay: 61_000 })
 })
 
 test("detects TPM in the provider response body", () => {
@@ -35,7 +51,7 @@ test("detects TPM in the provider response body", () => {
 
   setTPMRetryDelay(input)
 
-  assert.deepEqual(input.decision, { retry: true, delay: 55_000 })
+  assert.deepEqual(input.decision, { retry: true, delay: 3000 })
 })
 
 test("recognizes a structured provider rate limit without an HTTP status", () => {
@@ -43,15 +59,15 @@ test("recognizes a structured provider rate limit without an HTTP status", () =>
 
   setTPMRetryDelay(input)
 
-  assert.deepEqual(input.decision, { retry: true, delay: 55_000 })
+  assert.deepEqual(input.decision, { retry: true, delay: 7000 })
 })
 
-test("uses the fixed delay when a TPM response gives no duration", () => {
+test("uses a 60-second delay when a TPM response gives no duration", () => {
   const input = retryInput({ message: "Rate limit reached for TPM." })
 
   setTPMRetryDelay(input)
 
-  assert.deepEqual(input.decision, { retry: true, delay: 55_000 })
+  assert.deepEqual(input.decision, { retry: true, delay: 60_000 })
 })
 
 test("leaves non-429 and non-TPM retry decisions unchanged", () => {

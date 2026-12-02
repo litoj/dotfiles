@@ -1,13 +1,12 @@
-import { isStopAnswer, latestAssistantText, responseFor, policy } from "./rules.js"
+import { isStopAnswer, latestAssistantText, responseFor } from "./rules.js"
 import { readWorkerState } from "./worker-limit.js"
 
 export function createAutoResponder({
   client,
-  agent = "auto",
+  agent = "agentic",
   isEnabled,
   onStop = async () => {},
   promptMetadata = { source: "auto-respond" },
-  settings = policy,
 }) {
   const pending = new Set()
 
@@ -28,12 +27,12 @@ export function createAutoResponder({
 
       const answer = latestAssistantText(messages)
       const { count } = await readWorkerState(client)
-      if (isStopAnswer(answer, settings)) {
+      if (isStopAnswer(answer)) {
         await onStop(sessionID, count)
         return
       }
 
-      const prompt = responseFor(answer, count, settings)
+      const prompt = responseFor(answer, count)
       if (!prompt || !isEnabled(sessionID)) return
 
       await client.session.prompt({ sessionID, text: prompt, metadata: promptMetadata })

@@ -25,7 +25,7 @@ export function createAttention({ desktop, getSession, emit, hasRunningWork }) {
     if (current.parentID) return
 
     const root = await resolveRoot(sessionID, getSession)
-    if (root.agent === "auto") return
+    if (root.agent === "agentic") return
     // A succeeded execution can still leave subagent jobs running, so wait for a quiet session.
     if (event.type === "session.execution.succeeded" && (await hasRunningWork(root.id))) return
     const directory = event.location?.directory ?? root.location.directory

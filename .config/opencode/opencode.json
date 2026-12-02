@@ -32,11 +32,19 @@
 			}
 		}
 	},
-	"provider": {
+	"providers": {
+		"openai": {
+			"settings": {
+				"transport": "websocket",
+				"cache": {
+					"ttl": "30m"
+				}
+			}
+		},
 		"e-infra": {
-			"npm": "@ai-sdk/openai-compatible",
+			"package": "aisdk:@ai-sdk/openai-compatible",
 			"name": "E-Infra",
-			"options": {
+			"settings": {
 				"baseURL": "https://llm.ai.e-infra.cz/v1"
 			},
 			"models": {

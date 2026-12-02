@@ -7,7 +7,7 @@ import { setTPMRetryDelay } from "./retry.js"
 import { createAutoScheduler, watchAutoSessions } from "./scheduler.js"
 import { createWorkerLimit, readWorkerState } from "./worker-limit.js"
 
-const agent = "auto"
+const agent = "agentic"
 const source = "auto-respond"
 const completionKey = (sessionID) => `completed/${sessionID}`
 const summaryKey = (sessionID) => `summary/${sessionID}`

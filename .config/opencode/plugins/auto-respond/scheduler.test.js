@@ -10,11 +10,11 @@ test("every idle auto root is scheduled on every run across all pages", async ()
       list: async (input) => {
         requests.push(input)
         if (input.cursor === "next") {
-          return { data: [{ id: "ses_two", agent: "auto" }], cursor: {} }
+          return { data: [{ id: "ses_two", agent: "agentic" }], cursor: {} }
         }
         return {
           data: [
-            { id: "ses_one", agent: "auto" },
+            { id: "ses_one", agent: "agentic" },
             { id: "ses_build", agent: "build" },
           ],
           cursor: { next: "next" },
@@ -51,7 +51,7 @@ test("summaries resume after each scheduling pass", async () => {
   const client = {
     session: {
       list: async () => ({
-        data: [{ id: "ses_one", agent: "auto" }],
+        data: [{ id: "ses_one", agent: "agentic" }],
         cursor: {},
       }),
     },
@@ -76,8 +76,8 @@ test("one failed session does not prevent the other sessions from running", asyn
     session: {
       list: async () => ({
         data: [
-          { id: "ses_one", agent: "auto" },
-          { id: "ses_two", agent: "auto" },
+          { id: "ses_one", agent: "agentic" },
+          { id: "ses_two", agent: "agentic" },
         ],
         cursor: {},
       }),

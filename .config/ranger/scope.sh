@@ -146,12 +146,6 @@ handle_image() {
 	local DEFAULT_SIZE="1280x720"
 
 	case "$MIMETYPE" in
-		## SVG
-		image/svg+xml | image/svg)
-			magick -- "${FILE_PATH}" "${IMAGE_CACHE_PATH}" && exit 6
-			exit 1
-			;;
-
 		image/x-fuji-raf)
 			(($(stat -c %Y "${FILE_PATH}") > $(date +%s))) && touch -m "${FILE_PATH}"
 			exiftool -b -PreviewImage "${FILE_PATH}" -W "${IMAGE_CACHE_PATH}" && exit 6

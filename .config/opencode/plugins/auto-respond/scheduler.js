@@ -3,7 +3,7 @@ import { listSessions } from "./sessions.js"
 export function createAutoScheduler({
   client,
   directory,
-  agent = "auto",
+  agent = "agentic",
   respond,
   onError,
   resumeSummaries = async () => {},

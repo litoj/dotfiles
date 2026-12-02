@@ -77,7 +77,7 @@ for (const type of ["session.execution.succeeded", "form.created", "permission.a
         focus: async () => assert.fail("auto sessions must not jump focus"),
         launch: async () => assert.fail("auto sessions must not open a terminal"),
       },
-      getSession: async () => ({ ...sessions.root, agent: "auto" }),
+      getSession: async () => ({ ...sessions.root, agent: "agentic" }),
       emit: async () => assert.fail("auto sessions must not emit focus"),
       hasRunningWork: async () => assert.fail("auto sessions must not check running work"),
     })

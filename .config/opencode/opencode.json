@@ -35,7 +35,8 @@
 	"providers": {
 		"openai": {
 			"settings": {
-				"transport": "websocket",
+				"transport": "http",
+				"baseURL": "http://127.0.0.1:17321/sleev/opencode/openai",
 				"cache": {
 					"ttl": "30m"
 				}

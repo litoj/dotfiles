@@ -46,7 +46,7 @@
 			"package": "aisdk:@ai-sdk/openai-compatible",
 			"name": "E-Infra",
 			"settings": {
-				"baseURL": "https://llm.ai.e-infra.cz/v1"
+				"baseURL": "http://127.0.0.1:17321/sleev/opencode/https://llm.ai.e-infra.cz/v1"
 			},
 			"models": {
 				"mini": {
@@ -61,6 +61,21 @@
 				"deepseek-v4.1-flash-thinking": {
 					"limit": {"input": 1000000, "context": 400000, "output": 100000}
 				}
+			}
+		},
+		"claude-agent": {
+			"settings": {
+				"baseURL": "http://127.0.0.1:17321/sleev/opencode/anthropic"
+			}
+		},
+		"anthropic": {
+			"settings": {
+				"baseURL": "http://127.0.0.1:17321/sleev/opencode/anthropic"
+			}
+		},
+		"opencode": {
+			"settings": {
+				"baseURL": "http://127.0.0.1:17321/sleev/opencode/opencode"
 			}
 		}
 	}

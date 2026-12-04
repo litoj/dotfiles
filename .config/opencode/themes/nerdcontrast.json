@@ -98,8 +98,8 @@
     },
     "diff": {
       "text": {
-        "added": "$hue.green.400",
-        "removed": "$hue.red.400",
+        "added": "$hue.green.100",
+        "removed": "$hue.red.100",
         "context": "$hue.neutral.300",
         "hunkHeader": "$hue.neutral.300"
       },
@@ -109,26 +109,26 @@
         "context": "$hue.neutral.700"
       },
       "highlight": {
-        "added": "$hue.green.300",
-        "removed": "$hue.red.300"
+        "added": "$hue.green.600",
+        "removed": "$hue.red.600"
       },
       "lineNumber": {
         "text": "$hue.neutral.300",
         "background": {
-          "added": "$hue.green.800",
-          "removed": "$hue.red.800"
+          "added": "$hue.green.700",
+          "removed": "$hue.red.700"
         }
       }
     },
     "syntax": {
       "comment": "$hue.neutral.300",
-      "keyword": "$hue.purple.400",
-      "function": "$hue.orange.400",
-      "variable": "$hue.red.400",
-      "string": "$hue.green.400",
+      "keyword": "$hue.blue.400",
+      "function": "$hue.neutral.100",
+      "variable": "$hue.neutral.100",
+      "string": "$hue.yellow.400",
       "number": "$hue.yellow.400",
-      "type": "$hue.yellow.300",
-      "operator": "$hue.cyan.400",
+      "type": "$hue.blue.100",
+      "operator": "$hue.red.100",
       "punctuation": "$hue.neutral.100"
     },
     "markdown": {
@@ -181,24 +181,24 @@
         "900": "#000000"
       },
       "red": {
-        "100": "#801a1a",
+        "100": "#772222",
         "200": "#bf2626",
         "300": "#ff3333",
         "400": "#bb0000",
         "500": "#c93333",
-        "600": "#d66666",
-        "700": "#e49999",
+        "600": "#ffcfc8",
+        "700": "#ffeae8",
         "800": "#f1cccc",
         "900": "#f8e6e6"
       },
       "green": {
-        "100": "#085500",
+        "100": "#114400",
         "200": "#0d8000",
         "300": "#11aa00",
         "400": "#007700",
         "500": "#339233",
-        "600": "#66ad66",
-        "700": "#99c999",
+        "600": "#c4f0b8",
+        "700": "#e6ffe1",
         "800": "#cce4cc",
         "900": "#e6f1e6"
       },
@@ -214,7 +214,7 @@
         "900": "#faf5e6"
       },
       "blue": {
-        "100": "#004480",
+        "100": "#000088",
         "200": "#0066bf",
         "300": "#0088ff",
         "400": "#0033dd",
@@ -276,24 +276,24 @@
         "900": "#000000"
       },
       "red": {
-        "100": "#ffaaaa",
+        "100": "#ffcccc",
         "200": "#ff8080",
         "300": "#ff5555",
         "400": "#ff0000",
         "500": "#cc0000",
         "600": "#990000",
-        "700": "#660000",
+        "700": "#551100",
         "800": "#330000",
         "900": "#1a0000"
       },
       "green": {
-        "100": "#80ff80",
+        "100": "#ccffc0",
         "200": "#40ff40",
         "300": "#00ff00",
         "400": "#44bb00",
         "500": "#369600",
         "600": "#297000",
-        "700": "#1b4b00",
+        "700": "#114400",
         "800": "#0e2500",
         "900": "#071300"
       },
@@ -309,7 +309,7 @@
         "900": "#1a1400"
       },
       "blue": {
-        "100": "#80e6ff",
+        "100": "#bbddff",
         "200": "#40d9ff",
         "300": "#00ccff",
         "400": "#4477ff",

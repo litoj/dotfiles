@@ -37,9 +37,9 @@
 			"settings": {
 				"transport": "http",
 				"baseURL": "http://127.0.0.1:17321/sleev/opencode/openai",
-				"cache": {
-					"ttl": "30m"
-				}
+				// "cache": {
+				// 	"ttl": "30m"
+				// }
 			}
 		},
 		"e-infra": {

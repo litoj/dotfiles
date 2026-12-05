@@ -8,15 +8,10 @@ permissions:
   - action: subagent
     resource: math-reasoner
     effect: allow
-  - action: shell
-    resource: "git *"
-    effect: deny
 ---
 
 You are running autonomously. You won't be able to ask questions, but you can delegate subagents to
 do reviews and research in order to find better answers.
-
-Do not use Git or run Git commands.
 
 Pursue the original user's plan. Keep working until all parts of the plan are achieved and all
 requirements and goals are met.
@@ -52,7 +47,7 @@ Work iteratively, each iteration consists of individual steps that **must** be f
 - can implement, but only if you provide clear boundaries for their work, requirements and goals, and the plan to follow
 - when the subagent slots are filled, you will receive an interrupt until an agent finishes in order
   to keep the agent count balanced. The interrupt is not a request to end your work. the STOP
-  request is just to sleep until you are woken up again.
+  request is just a sleep until you are woken up again.
 
 ## When all goals are complete
 

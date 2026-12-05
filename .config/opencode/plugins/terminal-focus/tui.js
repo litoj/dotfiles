@@ -1,37 +1,50 @@
+
 import { Plugin } from "@opencode/plugin/tui"
 
 export default Plugin.define({
   id: "terminal-focus.tui",
+
   setup(context) {
-    // The plugin API exposes neither terminal existence nor pane focus, so both are tracked here.
-    const stateBySession = new Map()
+    const { renderer, keymap } = context
+
+    const inSession = () =>
+      context.ui.router.current()?.type === "session"
+
+    const terminalFocused = () => {
+      const focused = renderer.currentFocusedRenderable
+
+      return (
+        typeof focused?.encodeKey === "function" &&
+        typeof focused?.screen === "function"
+      )
+    }
+
+    const terminalCommand = () =>
+      keymap.commands().find(
+        command => command.id === "terminal.toggle"
+      )
 
     const toggle = () => {
-      const sessionID = context.ui.router.current()?.sessionID
-      if (!sessionID) return
+      if (!inSession()) return
 
-      let state = stateBySession.get(sessionID)
-      if (!state) {
-        state = { open: false, focus: "chat" }
-        stateBySession.set(sessionID, state)
-      }
+      const native = terminalCommand()
+      if (!native) return
 
-      if (!state.open) {
-        context.keymap.dispatch("terminal.toggle")
-        state.open = true
-        state.focus = "terminal"
-      } else if (state.focus === "terminal") {
-        context.keymap.dispatch("pane.focus.left")
-        state.focus = "chat"
+      const open = native.title?.startsWith("Hide")
+
+      if (!open) {
+        keymap.dispatch("terminal.toggle")
+      } else if (terminalFocused()) {
+        keymap.dispatch("pane.focus.left")
       } else {
-        context.keymap.dispatch("pane.focus.right")
-        state.focus = "terminal"
+        keymap.dispatch("pane.focus.right")
       }
     }
 
-    context.keymap.layer(() => ({
+    // Normal OpenCode keymap.
+    keymap.layer(() => ({
       mode: "global",
-      priority: 10,
+      priority: 100,
       commands: [
         {
           id: "terminal.focus.toggle",
@@ -39,9 +52,36 @@ export default Plugin.define({
           group: "Terminal",
           bind: "ctrl+t",
           palette: true,
+          enabled: inSession,
           run: toggle,
         },
       ],
     }))
+
+    // Intercept Ctrl+T before the embedded terminal
+    // forwards it to the shell.
+    const onKey = event => {
+      if (!inSession() || !terminalFocused()) return
+
+      if (
+        event.name !== "t" ||
+        !event.ctrl ||
+        event.shift ||
+        event.meta ||
+        event.super
+      ) return
+
+      event.preventDefault()
+      event.stopPropagation()
+
+      keymap.dispatch("pane.focus.left")
+    }
+
+    renderer.keyInput.prependListener("keypress", onKey)
+
+    // Remove the listener when the plugin unloads.
+    return () => {
+      renderer.keyInput.off("keypress", onKey)
+    }
   },
 })

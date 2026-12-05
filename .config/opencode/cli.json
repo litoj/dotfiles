@@ -19,7 +19,7 @@
   "animations": false,
   "keybinds": {
     "variant.cycle": "<leader>v",
-    "terminal.toggle": "ctrl+t"
+    "terminal.toggle": "none"
   },
   "tabs": {
     "enabled": true,

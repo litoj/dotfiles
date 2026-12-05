@@ -31,12 +31,13 @@ export default Plugin.define({
 
     context.keymap.layer(() => ({
       mode: "global",
+      priority: 10,
       commands: [
         {
           id: "terminal.focus.toggle",
           title: "Toggle terminal focus",
           group: "Terminal",
-          bind: "<leader>t",
+          bind: "ctrl+t",
           palette: true,
           run: toggle,
         },

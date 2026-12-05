@@ -4,10 +4,18 @@ export default Plugin.define({
   id: "terminal-focus.tui",
   setup(context) {
     // The plugin API exposes neither terminal existence nor pane focus, so both are tracked here.
-    // Closing the terminal by another binding leaves this state stale until the next press.
-    const state = { open: false, focus: "chat" }
+    const stateBySession = new Map()
 
     const toggle = () => {
+      const sessionID = context.ui.router.current()?.sessionID
+      if (!sessionID) return
+
+      let state = stateBySession.get(sessionID)
+      if (!state) {
+        state = { open: false, focus: "chat" }
+        stateBySession.set(sessionID, state)
+      }
+
       if (!state.open) {
         context.keymap.dispatch("terminal.toggle")
         state.open = true

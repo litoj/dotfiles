@@ -84,7 +84,7 @@ Applies to every plan you present, before implementing:
 - bigger changes: mark steps that run in parallel
 - every decision gets its own point: what, where, why
 - the file set is explicit: changed files, reverted files, untouched files
-- the plan ends with the verification gates and the commit
+- the plan ends with the verification gates and the commit with git convention - `<type>(<component>): description`
 4. Check the design:
    - ensure _high cohesion, low coupling_
    - ensure _separation of concerns_ - no class should be managing multiple distinct objects/jobs

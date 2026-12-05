@@ -1,6 +1,25 @@
 {
 	"$schema": "https://opencode.ai/config.json",
 	// "lsp": true,
+	"plugins": [
+    {
+      "package": "opencode-trim@0.14.4",
+      "options": {
+        "enabled": true,
+        "shell": true,
+        "toolFiltering": true,
+        "pruning": true,
+        "maxTokens": "64k",
+        "autoCompact": false,
+        "tui": {
+          "enabled": true
+        },
+        "memory": {
+          "enabled": true
+        }
+      }
+    }
+  ],
 	"references": {
 		"central-ai-notes": {
 			"path": "./central-ai-notes",
@@ -29,53 +48,32 @@
 			"brave-search": {
 				"type": "local",
 				"command": ["npx", "-y", "@brave/brave-search-mcp-server", "--transport", "stdio"]
-			}
+      }
 		}
 	},
 	"providers": {
-		"openai": {
-			"settings": {
-				"transport": "http",
-				"baseURL": "http://127.0.0.1:17321/sleev/opencode/openai",
-				// "cache": {
-				// 	"ttl": "30m"
-				// }
-			}
-		},
 		"e-infra": {
 			"package": "aisdk:@ai-sdk/openai-compatible",
 			"name": "E-Infra",
 			"settings": {
-				"baseURL": "http://127.0.0.1:17321/sleev/opencode/https://llm.ai.e-infra.cz/v1"
+				"baseURL": "https://llm.ai.e-infra.cz/v1"
 			},
 			"models": {
 				"mini": {
-					"limit": {"input": 200000, "context": 200000, "output": 100000}
+					"limit": {"input": 100000, "context": 100000, "output": 100000}
 				},
-				"kimi-k3": {
-					"limit": {"input": 1000000, "context": 1000000, "output": 128000}
+				"glm-5.3": {
+					"limit": {"input": 200000, "context": 200000, "output": 128000}
 				},
 				"kimi-k3.1-pro": {
-					"limit": {"input": 1000000, "context": 1000000, "output": 128000}
+					"limit": {"input": 250000, "context": 250000, "output": 128000}
 				},
 				"deepseek-v4.1-flash-thinking": {
-					"limit": {"input": 1000000, "context": 400000, "output": 100000}
+					"limit": {"input": 200000, "context": 200000, "output": 100000}
+				},
+				"qwen-3.8-coder": {
+					"limit": {"input": 200000, "context": 200000, "output": 100000}
 				}
-			}
-		},
-		"claude-agent": {
-			"settings": {
-				"baseURL": "http://127.0.0.1:17321/sleev/opencode/anthropic"
-			}
-		},
-		"anthropic": {
-			"settings": {
-				"baseURL": "http://127.0.0.1:17321/sleev/opencode/anthropic"
-			}
-		},
-		"opencode": {
-			"settings": {
-				"baseURL": "http://127.0.0.1:17321/sleev/opencode/opencode"
 			}
 		}
 	}

@@ -1,6 +1,6 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { CliRenderEvents, RGBA } from "@opentui/core"
-import { preserveTerminalCursor } from "./terminal-cursor-core.mjs"
+import { preserveTerminalCursor } from "./cursor.mjs"
 
 export default Plugin.define({
   id: "terminal-cursor",

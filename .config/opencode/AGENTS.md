@@ -1,6 +1,6 @@
 # Central AI notes
 
-- `~/.config/opencode/central-ai-notes` = shared memory for all projects
+- `~/.omo/memory/agents/kepis-d478b9fc/repo/reference/central-ai-notes` = shared memory for all projects
 - project notes: `docs/projects/<project>.md`, index in `docs/projects/README.md`
 - notes follow the Comments and documentation spec below, like every file
 - before project work: read the matching project note

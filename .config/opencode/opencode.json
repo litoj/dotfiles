@@ -22,7 +22,7 @@
   ],
 	"references": {
 		"central-ai-notes": {
-			"path": "./central-ai-notes",
+			"path": "/home/kepis/.omo/memory/agents/kepis-d478b9fc/repo/reference/central-ai-notes",
 			"description": "Shared working memory for all projects; follow its AGENTS.md entrypoint"
 		}
 	},
@@ -37,7 +37,7 @@
 	"permissions": [
 		{
 			"action": "external_directory",
-			"resource": "~/.config/opencode/central-ai-notes/*",
+			"resource": "~/.omo/memory/agents/kepis-d478b9fc/repo/reference/central-ai-notes/*",
 			"effect": "allow"
 		}
 	],

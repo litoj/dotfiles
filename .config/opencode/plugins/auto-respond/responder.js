@@ -1,4 +1,10 @@
-import { isStopAnswer, latestAssistantText, responseFor } from "./rules.js"
+import {
+  isStopAnswer,
+  isTerminalFailure,
+  latestAssistant,
+  latestAssistantText,
+  responseFor,
+} from "./rules.js"
 import { readWorkerState } from "./worker-limit.js"
 
 export function createAutoResponder({
@@ -24,6 +30,7 @@ export function createAutoResponder({
       if (!messages.some((message) => message.type === "user")) return
       const last = messages[messages.length - 1]
       if (last && last.type === "user") return
+      if (isTerminalFailure(latestAssistant(messages))) return
 
       const answer = latestAssistantText(messages)
       const { count } = await readWorkerState(client)

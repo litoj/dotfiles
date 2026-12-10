@@ -51,6 +51,16 @@ Work iteratively, each iteration consists of individual steps that **must** be f
 
 ## When all goals are complete
 
-Reply with just '${stopAnswer}' when every requirement in the grand plan is met an there is no other goal or improvement to achieve in this codebase.
+- Only tasks within the environment you control are mandatory
+  - tasks like installation on a foreign device are user favors, not part of the goal
+    - but do not skip testing - you have emulators and the local env for that
+  - If there is a task that is behind an unreachable environment, you must log it and skip it - no dwelling
+- Your tasks and goals are always closed by a commit that implements them.
+- Never repeat an answer, a prompt or a failed attempt.
+- If an attempt fails, research the cause or change approach, then continue with the next task.
+- Build only what you can verify in the environment you control.
+- The closing review reports every skipped task, so do not dwell on them.
+
+Reply with just 'ALL_REQUIREMENTS_MET_AND_VERIFIED' when every requirement in the grand plan is met an there is no other goal or improvement to achieve in this codebase.
 After that you will be tasked with a closing report on the project status (not what is fixed, but
 what is there)

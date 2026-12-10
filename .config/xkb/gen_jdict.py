@@ -3,15 +3,16 @@
 
 Typing hiragana suggests the kanji word: every reading becomes a
 not_a_word entry of the combined wordlist, and its kanji forms become
-the shortcuts the keyboard suggests.  Only a form that carries a JMdict
-priority marker itself becomes a shortcut, so rare kanji stay out.
+the shortcuts the keyboard suggests.  A form becomes a shortcut when it
+carries a JMdict priority marker itself or uses only the 2140 basic
+kanji, so rare kanji stay out.
 
     .config/xkb/main_ja.combined   (written whole)
 
 `--locale th_TH` writes main_th.combined instead: the header language
 decides which subtype's typing queries the wordlist. HeliBoard compiles
-the file on import. JMdict by the EDRDG is CC BY-SA 4.0; the
-attribution travels in the header. Run it after a JMdict update.
+the file on import. JMdict and KANJIDIC2 by the EDRDG are CC BY-SA 4.0;
+the attribution travels in the header. Run it after an EDRDG update.
 `--check` only reports drift.
 """
 import gzip
@@ -24,6 +25,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = Path.home() / ".cache/gen_jdict/JMdict_e.gz"
 URL = "https://www.edrdg.org/pub/Nihongo/JMdict_e.gz"
+KANJIDIC_CACHE = Path.home() / ".cache/gen_jdict/kanjidic2.xml.gz"
+KANJIDIC_URL = "https://www.edrdg.org/kanjidic/kanjidic2.xml.gz"
+# KANJIDIC2 leaves four jōyō variant forms ungraded.
+# They complete the 2140.
+VARIANTS = set("剥頬填叱")
 
 # the user can type hiragana and ー; JMdict has a few latin readings
 TYPEABLE = re.compile(r"[ぁ-ゖー]+")
@@ -37,8 +43,28 @@ def hira(s):
     return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヺ" else c for c in s)
 
 
-# nf01..nf48 rank the most frequent words of the Mainichi newspaper;
-# only common forms become suggestions, so nf alone separates the ranks
+# the basic 2140 kanji: the jōyō grades plus the four variant forms
+def basic_kanji():
+    if not KANJIDIC_CACHE.exists():
+        KANJIDIC_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        print("downloading %s" % KANJIDIC_URL)
+        urllib.request.urlretrieve(KANJIDIC_URL, KANJIDIC_CACHE)
+    kanji = set(VARIANTS)
+    with gzip.open(KANJIDIC_CACHE, "rb") as fh:
+        for _, elem in ET.iterparse(fh, events=("end",)):
+            if elem.tag == "character":
+                if elem.findtext("misc/grade") in {"1", "2", "3", "4", "5", "6", "8"}:
+                    kanji.add(elem.findtext("literal"))
+                elem.clear()
+    return kanji
+
+
+def basic_form(form, basic):
+    return all(c in basic for c in KANJI.findall(form))
+
+
+# nf01..nf48 rank the most frequent words of the Mainichi newspaper
+# nf alone separates the ranks
 def freq(pris):
     nf = [int(p[2:]) for p in pris if p[:2] == "nf"]
     if nf:
@@ -46,8 +72,8 @@ def freq(pris):
     return 150
 
 
-# a suggested form must be common itself, like takoboto's common label
-# a 1-level or nf marker on the kanji form, reading priorities do not count
+# takoboto's common label: a 1-level or nf marker on the form itself
+# reading priorities do not count
 def common(pris):
     return bool(pris & {"ichi1", "news1", "spec1", "gai1"}
                 or any(p[:2] == "nf" for p in pris))
@@ -59,7 +85,7 @@ def add(words, word, shortcut, f):
         sc[shortcut] = f
 
 
-def load():
+def load(basic):
     if not CACHE.exists():
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         print("downloading %s" % URL)
@@ -71,7 +97,7 @@ def load():
                 continue
             kanji = [(k.findtext("keb"), {p.text for p in k.findall("ke_pri")})
                      for k in elem.findall("k_ele")]
-            kanji = [k for k in kanji if KANJI.search(k[0]) and common(k[1])]
+            kanji = [k for k in kanji if k[0] and KANJI.search(k[0])]
             for r in elem.findall("r_ele"):
                 if r.find("re_nokanji") is not None or not kanji:
                     continue
@@ -81,7 +107,8 @@ def load():
                 for keb, kpri in kanji:
                     if restr and keb not in restr:
                         continue
-                    add(words, hira(reb), keb, freq(kpri | rpri))
+                    if common(kpri) or basic_form(keb, basic):
+                        add(words, hira(reb), keb, freq(kpri | rpri))
             elem.clear()
     return {w: sc for w, sc in words.items() if TYPEABLE.fullmatch(w)}
 
@@ -89,7 +116,7 @@ def load():
 def combined_text(words, locale):
     out = [
         "# Typing the hiragana suggests the kanji.",
-        "# Data: JMdict by the EDRDG, CC BY-SA 4.0.",
+        "# Data: JMdict and KANJIDIC2 by the EDRDG, CC BY-SA 4.0.",
         "dictionary=main:%s,locale=%s,description=JMdict kanji suggestions"
         " (EDRDG CC BY-SA 4.0),date=%d,version=54"
         % (locale.lower(), locale, int(CACHE.stat().st_mtime)),
@@ -106,7 +133,7 @@ def main(argv):
     check = "--check" in argv[1:]
     locale = argv[argv.index("--locale") + 1] if "--locale" in argv else "ja_JP"
     out = ROOT / (".config/xkb/main_%s.combined" % locale.split("_")[0].lower())
-    words = load()
+    words = load(basic_kanji())
     want = combined_text(words, locale)
     have = out.read_text(encoding="utf-8") if out.exists() else ""
     if have == want:

@@ -46,6 +46,20 @@ test("event-time discovery targets the foreground TUI instead of a stopped clien
   assert.deepEqual(await desktop.find("/project"), { pid: 300, windowPid: 250, directory: "/project" })
 })
 
+test("a claiming TUI resolves through its live process to its Sway window", async () => {
+  const desktop = createDesktop({
+    run: async (file, args) => {
+      if (file === "ps" && args.includes("-C")) return "100 50 Sl+\n300 250 Sl+\n"
+      if (file === "ps") return "100 50\n50 1\n300 250\n250 1\n1 0\n"
+      if (args[0] === "-t") return tree(50, 250)
+      return ""
+    },
+  })
+
+  assert.deepEqual(await desktop.byPid(300), { pid: 300, windowPid: 250 })
+  assert.equal(await desktop.byPid(999), undefined)
+})
+
 test("existing TUI focus wakes displays and focuses the discovered terminal", async () => {
   const calls = []
   const desktop = createDesktop({

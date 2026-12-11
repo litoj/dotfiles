@@ -75,7 +75,7 @@ export function createDesktop({ run = execute, start = launchTerminal, watch = s
     return collectWindowPids(JSON.parse(tree))
   }
 
-  async function find(directory) {
+  async function candidates() {
     const [clientsOutput, processOutput, pids] = await Promise.all([
       run("ps", ["-C", "opencode", "-o", "pid=,ppid=,stat="]),
       run("ps", ["-eo", "pid=,ppid="]),
@@ -83,20 +83,29 @@ export function createDesktop({ run = execute, start = launchTerminal, watch = s
     ])
     const clientPids = parseForegroundPids(clientsOutput)
     const parents = parseProcesses(processOutput)
-    const candidates = clientPids.flatMap((pid) => {
+    return clientPids.flatMap((pid) => {
       const windowPid = firstWindowAncestor(pid, parents, pids)
       return windowPid === undefined ? [] : [{ pid, windowPid }]
     })
-    if (!candidates.length) return
+  }
 
-    const locations = await run("pwdx", candidates.map(({ pid }) => String(pid)))
+  async function find(directory) {
+    const clients = await candidates()
+    if (!clients.length) return
+
+    const locations = await run("pwdx", clients.map(({ pid }) => String(pid)))
     const directories = new Map()
     for (const line of locations.split("\n")) {
       const match = line.match(/^(\d+): (.*)$/)
       if (match) directories.set(Number(match[1]), match[2])
     }
-    const clients = candidates.map((client) => ({ ...client, directory: directories.get(client.pid) }))
-    return clients.find((client) => client.directory === directory) ?? clients[0]
+    const located = clients.map((client) => ({ ...client, directory: directories.get(client.pid) }))
+    return located.find((client) => client.directory === directory) ?? located[0]
+  }
+
+  async function byPid(pid) {
+    const clients = await candidates()
+    return clients.find((client) => client.pid === pid)
   }
 
   async function focus(client) {
@@ -117,7 +126,7 @@ export function createDesktop({ run = execute, start = launchTerminal, watch = s
     }
   }
 
-  return { find, focus, launch }
+  return { find, byPid, focus, launch }
 }
 
 async function subscribeWindows() {

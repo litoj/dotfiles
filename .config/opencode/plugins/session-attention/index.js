@@ -17,8 +17,11 @@ export default Plugin.define({
     const endpoint = await Service.discover({ version: ctx.app.version })
     if (!endpoint) throw new Error(`${source} requires the shared OpenCode service`)
     const client = OpenCode.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) })
-    const registration = await ctx.rpc.register(Attention, {})
-    const attend = createAttention({
+    let attention
+    const registration = await ctx.rpc.register(Attention, {
+      claim: (input) => attention.claim(input),
+    })
+    attention = createAttention({
       desktop,
       getSession: (input) => ctx.session.get(input),
       emit: (type, data) => registration.events.emit(type, data),
@@ -33,7 +36,7 @@ export default Plugin.define({
           if (event.location && event.location.directory !== ctx.location.directory) continue
           if (event.created < started || !(await claimEvent(event))) continue
           try {
-            await attend(event)
+            await attention.attend(event)
           } catch (error) {
             console.error(`[${source}] ${event.type}:`, error)
           }

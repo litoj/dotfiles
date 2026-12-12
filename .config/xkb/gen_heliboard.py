@@ -12,7 +12,8 @@ the や row with the small ゃゅょ, x し with the š palatals, v the č gate,
 with the small っ, f ふ with the ファ フィ フェ フォ katakana popups, g the が row
 and l the ん; the じ left the ž gate for the czech bottom row, which reads
 じ し つ ち ば な ま on y x c v b n m.  The katakana ヴ letters sit on w.  A
-blank key only holds the position of a letter without kana; q is blank.  A
+blank key only holds the position of a letter without kana; q opens the
+kanji handwriting canvas instead.  A
 long press opens the remaining forms; every popup starts with the key's own
 form, so the -a variant is always the first choice.  A key with a single
 variant holds only that variant as the default.  A contraction key already
@@ -37,9 +38,10 @@ OUT = ROOT / ".config/xkb/symbols/jprom.json"
 # czech QWERTZ rows: (hiragana, katakana, [popup h...], [popup k...])
 # None key = blank, it only holds the qwertz position
 # hiragana None = foreign-only key, blank until shifted
+# a plain string = a HeliBoard function key label
 ROWS = [
     [  # q w e r t z u i o p
-        None,                                                                    # q
+        "handwriting",                                                           # q
         ("わ", "ワ", ["を"], ["ヲ", "ヴ"]),                   # w
         ("え", "エ", ["ぇ"], ["ェ"]),                                              # e
         ("ら", "ラ", ["り", "る", "れ", "ろ"], ["リ", "ル", "レ", "ロ"]),                   # r
@@ -107,6 +109,8 @@ def branch(kana, popups):
 def key_data(entry):
     if entry is None:
         return {"type": "placeholder"}
+    if isinstance(entry, str):
+        return {"label": entry}
     hira, kata, hira_popups, kata_popups = entry
     if hira is None:  # foreign-only key: blank until the shift switches the script
         return {"$": "shift_state_selector",
@@ -133,7 +137,7 @@ def validate():
     homes = {}
     for i, row in enumerate(ROWS):
         for j, entry in enumerate(row):
-            if not entry:
+            if not entry or isinstance(entry, str):
                 continue
             hira, kata, hp, kp = entry
             branches = [(kata, kp)] if hira is None else [(hira, hp), (kata, kp)]

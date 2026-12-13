@@ -1,10 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {
-  isNoResponseAnswer,
-  isTerminalFailure,
-  responseFor,
-} from "./rules.js"
+import { isTerminalFailure, responseFor, summaryPrompt } from "./rules.js"
 
 test("terminal failures stop the session except for deliberate interrupts", () => {
   assert.equal(
@@ -25,24 +21,31 @@ test("terminal failures stop the session except for deliberate interrupts", () =
   assert.equal(isTerminalFailure(undefined), false)
 })
 
-test("matches only the standalone no-response answer", () => {
-  assert.equal(isNoResponseAnswer("No response requested"), true)
-  assert.equal(isNoResponseAnswer("  No response requested.  "), true)
-  assert.equal(isNoResponseAnswer("No response requested by the user."), false)
-  assert.equal(isNoResponseAnswer(""), false)
+test("only the standalone no-response answer receives the recovery prompt", () => {
+  for (const answer of ["No response requested", "No response requested."]) {
+    const prompt = responseFor(answer, 0)
+    assert.match(prompt, /must never repeat it/)
+    assert.match(prompt, /record it as a user task/)
+    assert.match(prompt, /ALL_REQUIREMENTS_MET_AND_VERIFIED/)
+  }
+  assert.match(responseFor("No response requested by the user.", 0), /subagent slots available/)
 })
 
-test("the no-response answer receives explicit recovery instructions", () => {
-  const prompt = responseFor("No response requested", 0)
-
-  assert.match(prompt, /must never repeat it/)
-  assert.match(prompt, /record it as a user task/)
-  assert.match(prompt, /ALL_REQUIREMENTS_MET_AND_VERIFIED/)
-})
-
-test("normal answers receive the continuation prompt and full capacity waits", () => {
-  assert.match(responseFor("", 0), /subagent slots available/)
+test("the continuation prompt offers the slots left after the continued session", () => {
+  assert.match(responseFor("", 0), /2 subagent slots available/)
   assert.match(responseFor("", 2), /0 subagent slots available/)
-  assert.equal(responseFor("", 3), undefined)
-  assert.equal(responseFor("ALL_REQUIREMENTS_MET_AND_VERIFIED", 0), undefined)
+})
+
+test("the final summary covers the complete project handoff", () => {
+  for (const fragment of [
+    "Current state",
+    "Verification",
+    "Major hurdles",
+    "Documentation",
+    "Still needed",
+    "unverified",
+    "stale",
+  ]) {
+    assert.match(summaryPrompt, new RegExp(fragment))
+  }
 })

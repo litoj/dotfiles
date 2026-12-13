@@ -4,46 +4,48 @@ import {
   latestAssistant,
   latestAssistantText,
   responseFor,
+  summaryPrompt,
 } from "./rules.js"
-import { readWorkerState } from "./worker-limit.js"
+import { countWorkers, workerLimit } from "./worker-limit.js"
 
-export function createAutoResponder({
-  client,
-  agent = "agentic",
-  onStop = async () => false,
-  promptMetadata = { source: "auto-respond" },
-}) {
-  const pending = new Set()
+const metadata = { source: "auto-respond" }
 
-  // Resolves true when the session received new work.
-  return async function respond(sessionID, idleID) {
-    if (pending.has(sessionID)) return false
-
-    pending.add(sessionID)
-    try {
-      const session = await client.session.get({ sessionID })
-      if (session.parentID || session.agent !== agent) return false
-      if (sessionID !== idleID && (await client.session.active())[sessionID]) return false
-
-      const messages = await client.session.context({ sessionID })
-      // Compaction drops user messages, so an answer marks a started session.
-      const assistant = latestAssistant(messages)
-      if (!assistant) return false
-      const last = messages[messages.length - 1]
-      if (last.type === "user") return false
-      if (isTerminalFailure(assistant)) return false
-
-      const answer = latestAssistantText(messages)
-      const { count } = await readWorkerState(client, idleID)
-      if (isStopAnswer(answer)) return (await onStop(sessionID, count)) === true
-
-      const prompt = responseFor(answer, count)
-      if (!prompt) return false
-
-      await client.session.prompt({ sessionID, text: prompt, metadata: promptMetadata })
-      return true
-    } finally {
-      pending.delete(sessionID)
-    }
+// Both functions resolve true when the session received new work.
+// idleID names the session whose idle hook runs, it holds no worker slot until continued.
+export function createAutoResponder({ client }) {
+  // Resolves undefined while the session runs or has unanswered input.
+  async function waitingContext(sessionID, idleID) {
+    if (sessionID !== idleID && (await client.session.active())[sessionID]) return undefined
+    const messages = await client.session.context({ sessionID })
+    return messages.at(-1)?.type === "user" ? undefined : messages
   }
+
+  async function send(sessionID, text, workers) {
+    if (workers >= workerLimit) return false
+    await client.session.prompt({ sessionID, text, metadata })
+    return true
+  }
+
+  async function continueAgentic(sessionID, idleID) {
+    const messages = await waitingContext(sessionID, idleID)
+    // Compaction drops user messages, so an answer marks a started session.
+    const assistant = messages && latestAssistant(messages)
+    if (!assistant || isTerminalFailure(assistant)) return false
+
+    const answer = latestAssistantText(messages)
+    const workers = await countWorkers(client, idleID)
+    if (!isStopAnswer(answer)) return send(sessionID, responseFor(answer, workers), workers)
+
+    await client.session.switchAgent({ sessionID, agent: "review" })
+    return send(sessionID, summaryPrompt, workers)
+  }
+
+  // A review still owes its summary while its last answer is the stop answer.
+  async function resumeSummary(sessionID, idleID) {
+    const messages = await waitingContext(sessionID, idleID)
+    if (!messages || !isStopAnswer(latestAssistantText(messages))) return false
+    return send(sessionID, summaryPrompt, await countWorkers(client, idleID))
+  }
+
+  return { continueAgentic, resumeSummary }
 }

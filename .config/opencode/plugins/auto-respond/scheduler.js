@@ -1,19 +1,35 @@
-import { listSessions } from "./sessions.js"
+const pageSize = 100
 
-// Each agent maps to the handler that may give its root sessions new work.
-// Handlers run in key order so continuations take free slots before summaries.
-export function createAutoScheduler({ client, handlers, onError }) {
-  // idleID names the session whose idle hook runs, it holds no worker slot until continued.
+async function listRoots(client) {
+  const roots = []
+  let input = { parentID: null, archived: false, limit: pageSize }
+
+  for (;;) {
+    const page = await client.session.list(input)
+    roots.push(...page.data)
+    if (!page.cursor.next) return roots
+    input = { cursor: page.cursor.next, limit: pageSize }
+  }
+}
+
+export function createAutoScheduler({ client, continueAgentic, resumeSummary, onError }) {
+  // Continuations take free slots before summaries.
+  const passes = [
+    ["agentic", continueAgentic],
+    ["review", resumeSummary],
+  ]
+
+  // The idling session holds a slot again once it received new work.
   return async function schedule(idleID) {
-    const sessions = await listSessions(client, { parentID: null, archived: false })
+    const roots = await listRoots(client)
 
-    for (const [agent, handle] of Object.entries(handlers)) {
-      for (const session of sessions) {
+    for (const [agent, handle] of passes) {
+      for (const session of roots) {
         if (session.agent !== agent) continue
         try {
-          if (await handle(session.id, idleID) && session.id === idleID) idleID = undefined
+          if ((await handle(session.id, idleID)) && session.id === idleID) idleID = undefined
         } catch (error) {
-          await onError?.(session.id, error)
+          onError(session.id, error)
         }
       }
     }

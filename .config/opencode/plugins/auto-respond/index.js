@@ -1,7 +1,6 @@
 import { OpenCode } from "@opencode/client"
 import { Service } from "@opencode/client/service"
 import { Plugin } from "@opencode/plugin"
-import { createCompletionHandler } from "./completion.js"
 import { createAutoResponder } from "./responder.js"
 import { setTPMRetryDelay } from "./retry.js"
 import { createAutoScheduler } from "./scheduler.js"
@@ -32,16 +31,9 @@ export default Plugin.define({
       }
     })
 
-    const { complete, resumeSummary } = createCompletionHandler({ client, source })
-    const respond = createAutoResponder({
-      client,
-      agent,
-      onStop: complete,
-      promptMetadata: { source },
-    })
     const schedule = createAutoScheduler({
       client,
-      handlers: { [agent]: respond, review: resumeSummary },
+      ...createAutoResponder({ client }),
       onError: (sessionID, error) => console.error(`[${source}] ${sessionID}:`, error),
     })
 

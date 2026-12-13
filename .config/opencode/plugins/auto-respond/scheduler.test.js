@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createAutoScheduler } from "./scheduler.js"
 
-const idle = async () => false
 const raise = (sessionID, error) => {
   throw error
 }
@@ -29,8 +28,7 @@ test("every auto root of every location is scheduled on every run across all pag
   }
   const schedule = createAutoScheduler({
     client,
-    continueAgentic: async (sessionID) => responses.push(sessionID),
-    resumeSummary: idle,
+    respond: async (sessionID) => responses.push(sessionID),
     onError: raise,
   })
 
@@ -44,31 +42,6 @@ test("every auto root of every location is scheduled on every run across all pag
     limit: 100,
   })
   assert.deepEqual(requests[1], { cursor: "next", limit: 100 })
-})
-
-test("continuations take free slots before summaries", async () => {
-  const calls = []
-  const client = {
-    session: {
-      list: async () => ({
-        data: [
-          { id: "ses_review", agent: "review" },
-          { id: "ses_one", agent: "agentic" },
-        ],
-        cursor: {},
-      }),
-    },
-  }
-  const schedule = createAutoScheduler({
-    client,
-    continueAgentic: async (sessionID) => calls.push(sessionID),
-    resumeSummary: async (sessionID) => calls.push(sessionID),
-    onError: raise,
-  })
-
-  await schedule()
-
-  assert.deepEqual(calls, ["ses_one", "ses_review"])
 })
 
 test("one failed session does not prevent the other sessions from running", async () => {
@@ -87,11 +60,10 @@ test("one failed session does not prevent the other sessions from running", asyn
   }
   const schedule = createAutoScheduler({
     client,
-    continueAgentic: async (sessionID) => {
+    respond: async (sessionID) => {
       if (sessionID === "ses_one") throw new Error("Unavailable")
       responses.push(sessionID)
     },
-    resumeSummary: idle,
     onError: (sessionID, error) => errors.push([sessionID, error.message]),
   })
 
@@ -109,20 +81,19 @@ test("the idling session counts as free until it is continued", async () => {
         data: [
           { id: "ses_one", agent: "agentic" },
           { id: "ses_idle", agent: "agentic" },
+          { id: "ses_two", agent: "agentic" },
           { id: "ses_review", agent: "review" },
         ],
         cursor: {},
       }),
     },
   }
-  const handle = async (sessionID, idleID) => {
-    calls.push([sessionID, idleID])
-    return sessionID === "ses_idle"
-  }
   const schedule = createAutoScheduler({
     client,
-    continueAgentic: handle,
-    resumeSummary: handle,
+    respond: async (sessionID, idleID) => {
+      calls.push([sessionID, idleID])
+      return sessionID === "ses_idle"
+    },
     onError: raise,
   })
 
@@ -131,6 +102,6 @@ test("the idling session counts as free until it is continued", async () => {
   assert.deepEqual(calls, [
     ["ses_one", "ses_idle"],
     ["ses_idle", "ses_idle"],
-    ["ses_review", undefined],
+    ["ses_two", undefined],
   ])
 })

@@ -15,13 +15,12 @@ function setup(messages, active = {}) {
     },
     experimental: { job: { list: async () => [] } },
   }
-  const { continueAgentic, resumeSummary } = createAutoResponder({ client })
-  return { respond: continueAgentic, resumeSummary, prompts, switches }
+  return { respond: createAutoResponder({ client }), prompts, switches }
 }
 
 const user = { type: "user", content: [{ type: "text", text: "Continue" }] }
 const answer = (text) => ({ type: "assistant", finish: "stop", content: [{ type: "text", text }] })
-const stopped = [user, answer("ALL_REQUIREMENTS_MET_AND_VERIFIED"), { type: "idle" }]
+const stopped = [user, answer("Only the deploy key is missing.\nONLY_USER_WORK_REMAINS"), { type: "idle" }]
 const summary = { sessionID: "ses_test", text: summaryPrompt, metadata: { source: "auto-respond" } }
 const full = { ses_a: {}, ses_b: {}, ses_c: {} }
 
@@ -95,24 +94,11 @@ test("the idling session is continued and its own slot counts as free", async ()
   assert.match(prompts[0].text, /1 subagent slots available/)
 })
 
-test("a compacted session without user messages is continued", async () => {
-  const { respond, prompts } = setup([
-    { type: "compaction" },
-    { type: "synthetic", text: "background result" },
-    { type: "assistant", finish: "stop", content: [{ type: "text", text: "Done for now." }] },
-    { type: "idle", outcome: "succeeded" },
-  ])
+test("a session without any answer is left alone", async () => {
+  const { respond, prompts } = setup([])
 
-  assert.equal(await respond("ses_test"), true)
-  assert.equal(prompts.length, 1)
-})
-
-test("a session without any answer or with unanswered input is left alone", async () => {
-  for (const messages of [[], [...finished, user]]) {
-    const { respond, prompts } = setup(messages)
-    assert.equal(await respond("ses_test"), false)
-    assert.deepEqual(prompts, [])
-  }
+  assert.equal(await respond("ses_test"), false)
+  assert.deepEqual(prompts, [])
 })
 
 test("continuations wait at full capacity", async () => {
@@ -122,7 +108,24 @@ test("continuations wait at full capacity", async () => {
   assert.deepEqual(prompts, [])
 })
 
-test("the stop answer switches to review and requests the summary", async () => {
+test("the stop answer is asked what is still needed", async () => {
+  const { respond, prompts, switches } = setup([user, answer("ALL_REQUIREMENTS_MET_AND_VERIFIED")])
+
+  assert.equal(await respond("ses_test"), true)
+  assert.deepEqual(switches, [])
+  assert.match(prompts[0].text, /AGENT_WORK_REMAINS/)
+  assert.match(prompts[0].text, /ONLY_USER_WORK_REMAINS/)
+})
+
+test("remaining agent work is sent back to finish and review it", async () => {
+  const { respond, prompts, switches } = setup([user, answer("Tests are missing.\nAGENT_WORK_REMAINS")])
+
+  assert.equal(await respond("ses_test"), true)
+  assert.deepEqual(switches, [])
+  assert.match(prompts[0].text, /Stop claiming everything is done/)
+})
+
+test("only user work switches to review and requests the summary", async () => {
   const { respond, prompts, switches } = setup(stopped)
 
   assert.equal(await respond("ses_test"), true)
@@ -130,43 +133,10 @@ test("the stop answer switches to review and requests the summary", async () => 
   assert.deepEqual(prompts, [summary])
 })
 
-test("the stop answer switches to review even when the summary must wait", async () => {
+test("only user work stays agentic until a slot is free for the summary", async () => {
   const { respond, prompts, switches } = setup(stopped, full)
 
   assert.equal(await respond("ses_test"), false)
-  assert.deepEqual(switches, [{ sessionID: "ses_test", agent: "review" }])
-  assert.deepEqual(prompts, [])
-})
-
-test("a waiting summary starts once a slot is free", async () => {
-  const { resumeSummary, prompts } = setup(stopped, { ses_a: {}, ses_b: {} })
-
-  assert.equal(await resumeSummary("ses_test"), true)
-  assert.deepEqual(prompts, [summary])
-})
-
-test("a waiting summary stays queued at capacity", async () => {
-  const { resumeSummary, prompts } = setup(stopped, full)
-
-  assert.equal(await resumeSummary("ses_test"), false)
-  assert.deepEqual(prompts, [])
-})
-
-test("a delivered, typed over or unrelated review gets no summary", async () => {
-  for (const messages of [
-    [...stopped, { type: "compaction" }, answer("Current state ...")],
-    [...stopped, user],
-    [user, answer("No issues.")],
-  ]) {
-    const { resumeSummary, prompts } = setup(messages)
-    assert.equal(await resumeSummary("ses_test"), false)
-    assert.deepEqual(prompts, [])
-  }
-})
-
-test("a running review is left alone", async () => {
-  const { resumeSummary, prompts } = setup(stopped, { ses_test: {} })
-
-  assert.equal(await resumeSummary("ses_test"), false)
+  assert.deepEqual(switches, [])
   assert.deepEqual(prompts, [])
 })

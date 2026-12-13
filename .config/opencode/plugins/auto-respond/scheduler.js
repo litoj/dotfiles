@@ -12,25 +12,15 @@ async function listRoots(client) {
   }
 }
 
-export function createAutoScheduler({ client, continueAgentic, resumeSummary, onError }) {
-  // Continuations take free slots before summaries.
-  const passes = [
-    ["agentic", continueAgentic],
-    ["review", resumeSummary],
-  ]
-
+export function createAutoScheduler({ client, respond, onError }) {
   // The idling session holds a slot again once it received new work.
   return async function schedule(idleID) {
-    const roots = await listRoots(client)
-
-    for (const [agent, handle] of passes) {
-      for (const session of roots) {
-        if (session.agent !== agent) continue
-        try {
-          if ((await handle(session.id, idleID)) && session.id === idleID) idleID = undefined
-        } catch (error) {
-          onError(session.id, error)
-        }
+    for (const session of await listRoots(client)) {
+      if (session.agent !== "agentic") continue
+      try {
+        if ((await respond(session.id, idleID)) && session.id === idleID) idleID = undefined
+      } catch (error) {
+        onError(session.id, error)
       }
     }
   }

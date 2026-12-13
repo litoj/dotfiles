@@ -33,7 +33,7 @@ export default Plugin.define({
 
     const schedule = createAutoScheduler({
       client,
-      ...createAutoResponder({ client }),
+      respond: createAutoResponder({ client }),
       onError: (sessionID, error) => console.error(`[${source}] ${sessionID}:`, error),
     })
 

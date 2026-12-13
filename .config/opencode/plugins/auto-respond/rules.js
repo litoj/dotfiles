@@ -1,6 +1,7 @@
+import { workerLimit } from './worker-limit.js'
+
 const stopAnswer = 'ALL_REQUIREMENTS_MET_AND_VERIFIED'
 const noResponseAnswer = /^no response requested[.!]*$/i
-const workerLimit = 3
 const noResponsePrompt = [
 	'Your last answer was only "No response requested". That is not progress and you must never repeat it.',
 	'Continue the current task and produce output you can verify in the environment you control.',

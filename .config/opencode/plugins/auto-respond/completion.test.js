@@ -2,92 +2,70 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createCompletionHandler, summaryPrompt } from "./completion.js"
 
-test("completion switches to review and requests the current-state summary before resuming others", async () => {
+const user = (text) => ({ type: "user", content: [{ type: "text", text }] })
+const assistant = (text) => ({ type: "assistant", finish: "stop", content: [{ type: "text", text }] })
+const stopped = [user("Build it"), assistant("ALL_REQUIREMENTS_MET_AND_VERIFIED"), { type: "idle" }]
+
+function setup({ messages = stopped, active = {}, jobs = [] } = {}) {
   const calls = []
-  const complete = createCompletionHandler({
+  const client = {
     session: {
       switchAgent: async (input) => calls.push(["switchAgent", input]),
       prompt: async (input) => calls.push(["prompt", input]),
+      active: async () => active,
+      context: async () => messages,
     },
-    onCompleted: async (sessionID) => calls.push(["completed", sessionID]),
-    resumeIdle: async () => calls.push(["resumeIdle"]),
-    source: "auto-respond",
-  })
+    experimental: { job: { list: async () => jobs.map((childSessionID) => ({ childSessionID })) } },
+  }
+  return { calls, ...createCompletionHandler({ client, source: "auto-respond" }) }
+}
 
-  await complete("ses_test")
-  assert.deepEqual(calls, [
-    ["completed", "ses_test"],
-    ["switchAgent", { sessionID: "ses_test", agent: "review" }],
-    [
-      "prompt",
-      { sessionID: "ses_test", text: summaryPrompt, metadata: { source: "auto-respond" } },
-    ],
-    ["resumeIdle"],
-  ])
-})
+const summary = ["prompt", { sessionID: "ses_test", text: summaryPrompt, metadata: { source: "auto-respond" } }]
 
-test("other conversations resume even when starting the summary fails", async () => {
-  let resumed = false
-  const complete = createCompletionHandler({
-    session: {
-      switchAgent: async () => {
-        throw new Error("Unavailable")
-      },
-      prompt: async () => assert.fail("The summary cannot run without its agent"),
-    },
-    onCompleted: async () => {},
-    resumeIdle: async () => {
-      resumed = true
-    },
-    source: "auto-respond",
-  })
+test("completion switches to review and requests the current-state summary", async () => {
+  const { calls, complete } = setup()
 
-  await assert.rejects(complete("ses_test"), /Unavailable/)
-  assert.equal(resumed, true)
+  assert.equal(await complete("ses_test", 2), true)
+  assert.deepEqual(calls, [["switchAgent", { sessionID: "ses_test", agent: "review" }], summary])
 })
 
 test("summaries wait at or above worker capacity", async () => {
-  const calls = []
-  const complete = createCompletionHandler({
-    session: {
-      switchAgent: async (input) => calls.push(["switchAgent", input]),
-      prompt: async () => assert.fail("The summary must wait for a free worker slot"),
-    },
-    onCompleted: async (sessionID) => calls.push(["completed", sessionID]),
-    deferSummary: async (sessionID) => calls.push(["deferred", sessionID]),
-    resumeIdle: async () => calls.push(["resumeIdle"]),
-    source: "auto-respond",
-  })
+  const { calls, complete } = setup()
 
-  await complete("ses_test", 3)
-  await complete("ses_other", 4)
-  assert.deepEqual(calls, [
-    ["completed", "ses_test"],
-    ["switchAgent", { sessionID: "ses_test", agent: "review" }],
-    ["deferred", "ses_test"],
-    ["resumeIdle"],
-    ["completed", "ses_other"],
-    ["switchAgent", { sessionID: "ses_other", agent: "review" }],
-    ["deferred", "ses_other"],
-    ["resumeIdle"],
-  ])
+  assert.equal(await complete("ses_test", 3), false)
+  assert.deepEqual(calls, [["switchAgent", { sessionID: "ses_test", agent: "review" }]])
 })
 
-test("other primaries do not block a summary while global capacity remains", async () => {
-  const calls = []
-  const complete = createCompletionHandler({
-    session: {
-      switchAgent: async (input) => calls.push(["switchAgent", input]),
-      prompt: async (input) => calls.push(["prompt", input]),
-    },
-    onCompleted: async () => {},
-    deferSummary: async () => assert.fail("A free worker slot must start the summary"),
-    resumeIdle: async () => calls.push(["resumeIdle"]),
-    source: "auto-respond",
-  })
+test("a waiting summary starts once a slot is free", async () => {
+  const { calls, resumeSummary } = setup({ active: { ses_a: {}, ses_b: {} } })
 
-  await complete("ses_test", 2)
-  assert.equal(calls.some(([name]) => name === "prompt"), true)
+  assert.equal(await resumeSummary("ses_test"), true)
+  assert.deepEqual(calls, [summary])
+})
+
+test("a waiting summary stays queued at capacity", async () => {
+  const { calls, resumeSummary } = setup({ active: { ses_a: {}, ses_b: {}, ses_c: {} } })
+
+  assert.equal(await resumeSummary("ses_test"), false)
+  assert.deepEqual(calls, [])
+})
+
+test("a requested or unrelated review gets no summary", async () => {
+  for (const messages of [
+    [...stopped, user(summaryPrompt), assistant("Current state ...")],
+    [user("Review this"), assistant("No issues.")],
+  ]) {
+    const { calls, resumeSummary } = setup({ messages })
+    assert.equal(await resumeSummary("ses_test"), false)
+    assert.deepEqual(calls, [])
+  }
+})
+
+test("a running review is left alone", async () => {
+  const { calls, resumeSummary } = setup({ active: { ses_test: {} } })
+
+  assert.equal(await resumeSummary("ses_test"), false)
+  assert.deepEqual(calls, [])
 })
 
 test("the final summary covers the complete project handoff", () => {

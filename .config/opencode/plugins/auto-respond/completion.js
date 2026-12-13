@@ -1,3 +1,6 @@
+import { isStopAnswer, latestAssistantText } from "./rules.js"
+import { readWorkerState, workerLimit } from "./worker-limit.js"
+
 export const summaryPrompt = [
   "AUTO-RESPOND: provide the final project-state handoff.",
   "Use the headings Current state, Verification, Major hurdles, Documentation and Still needed.",
@@ -9,15 +12,32 @@ export const summaryPrompt = [
   "Do not narrate implementation work, diffs or commits.",
 ].join("\n")
 
-export function createCompletionHandler({ session, onCompleted, deferSummary, resumeIdle, source }) {
-  return async function complete(sessionID, activeWorkers = 0) {
-    await onCompleted(sessionID)
-    try {
-      await session.switchAgent({ sessionID, agent: "review" })
-      if (activeWorkers >= 3) await deferSummary(sessionID)
-      else await session.prompt({ sessionID, text: summaryPrompt, metadata: { source } })
-    } finally {
-      await resumeIdle()
-    }
+// A review session still owes its summary while its last answer is the stop answer.
+export function needsSummary(messages) {
+  const user = messages.findLast((message) => message.type === "user")
+  const asked = user?.content.some((part) => part.type === "text" && part.text === summaryPrompt)
+  return !asked && isStopAnswer(latestAssistantText(messages))
+}
+
+// Both functions resolve true when the session received new work.
+export function createCompletionHandler({ client, source }) {
+  const summarize = (sessionID) =>
+    client.session.prompt({ sessionID, text: summaryPrompt, metadata: { source } })
+
+  async function complete(sessionID, activeWorkers) {
+    await client.session.switchAgent({ sessionID, agent: "review" })
+    if (activeWorkers >= workerLimit) return false
+    await summarize(sessionID)
+    return true
   }
+
+  async function resumeSummary(sessionID, idleID) {
+    if (sessionID !== idleID && (await client.session.active())[sessionID]) return false
+    if ((await readWorkerState(client, idleID)).count >= workerLimit) return false
+    if (!needsSummary(await client.session.context({ sessionID }))) return false
+    await summarize(sessionID)
+    return true
+  }
+
+  return { complete, resumeSummary }
 }

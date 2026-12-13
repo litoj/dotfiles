@@ -1,39 +1,21 @@
 import { listSessions } from "./sessions.js"
 
-export function createAutoScheduler({
-  client,
-  directory,
-  agent = "agentic",
-  respond,
-  onError,
-  resumeSummaries = async () => {},
-}) {
-  return async function schedule() {
-    const sessions = await listSessions(client, {
-      directory,
-      parentID: null,
-      archived: false,
-    })
+// Each agent maps to the handler that may give its root sessions new work.
+// Handlers run in key order so continuations take free slots before summaries.
+export function createAutoScheduler({ client, handlers, onError }) {
+  // idleID names the session whose idle hook runs, it holds no worker slot until continued.
+  return async function schedule(idleID) {
+    const sessions = await listSessions(client, { parentID: null, archived: false })
 
-    for (const session of sessions) {
-      if (session.agent !== agent) continue
-      try {
-        await respond(session.id, directory)
-      } catch (error) {
-        await onError?.(session.id, error)
+    for (const [agent, handle] of Object.entries(handlers)) {
+      for (const session of sessions) {
+        if (session.agent !== agent) continue
+        try {
+          if (await handle(session.id, idleID) && session.id === idleID) idleID = undefined
+        } catch (error) {
+          await onError?.(session.id, error)
+        }
       }
     }
-
-    await resumeSummaries()
-  }
-}
-
-export async function watchAutoSessions({ events, signal, run, onError }) {
-  try {
-    for await (const event of events) {
-      if (event.type === "session.execution.succeeded") await run()
-    }
-  } catch (error) {
-    if (!signal.aborted) onError?.(error)
   }
 }

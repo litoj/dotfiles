@@ -64,3 +64,10 @@ test("all primary modes and subagent jobs consume the same global capacity", asy
   const workers = await readWorkerState(state.client)
   assert.equal(workers.count, 3)
 })
+
+test("the idling session no longer consumes capacity", async () => {
+  const state = fixture({ ses_auto: {}, ses_child: {} }, ["ses_child"])
+
+  assert.equal((await readWorkerState(state.client, "ses_child")).count, 1)
+  assert.equal((await readWorkerState(state.client, "ses_auto")).count, 1)
+})

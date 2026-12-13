@@ -1,16 +1,14 @@
 import { OpenCode } from "@opencode/client"
 import { Service } from "@opencode/client/service"
 import { Plugin } from "@opencode/plugin"
-import { createCompletionHandler, summaryPrompt } from "./completion.js"
+import { createCompletionHandler } from "./completion.js"
 import { createAutoResponder } from "./responder.js"
 import { setTPMRetryDelay } from "./retry.js"
-import { createAutoScheduler, watchAutoSessions } from "./scheduler.js"
-import { createWorkerLimit, readWorkerState } from "./worker-limit.js"
+import { createAutoScheduler } from "./scheduler.js"
+import { createWorkerLimit } from "./worker-limit.js"
 
 const agent = "agentic"
 const source = "auto-respond"
-const completionKey = (sessionID) => `completed/${sessionID}`
-const summaryKey = (sessionID) => `summary/${sessionID}`
 
 export default Plugin.define({
   id: source,
@@ -19,31 +17,7 @@ export default Plugin.define({
     if (!endpoint) throw new Error("Auto-respond requires the shared OpenCode service")
 
     const client = OpenCode.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) })
-    const loadIDs = async (prefix) => {
-      const ids = new Set()
-      let after
-      do {
-        const page = await ctx.storage.scan({ prefix, after, limit: 100 })
-        for (const entry of page.entries) {
-          if (entry.value === true) ids.add(entry.key.slice(prefix.length))
-        }
-        after = page.next
-      } while (after)
-      return ids
-    }
-    const [completed, deferredSummaries] = await Promise.all([
-      loadIDs("completed/"), loadIDs("summary/"),
-    ])
 
-    await ctx.session.hook("prompt", async (event) => {
-      if (event.metadata?.source === source) return
-      completed.delete(event.sessionID)
-      deferredSummaries.delete(event.sessionID)
-      await Promise.all([
-        ctx.storage.remove(completionKey(event.sessionID)),
-        ctx.storage.remove(summaryKey(event.sessionID)),
-      ])
-    })
     await ctx.session.hook("retry", setTPMRetryDelay)
     await ctx.tool.hook(
       "execute.after",
@@ -58,59 +32,33 @@ export default Plugin.define({
       }
     })
 
-    const complete = createCompletionHandler({
-      session: ctx.session,
-      onCompleted: async (sessionID) => {
-        completed.add(sessionID)
-        await ctx.storage.set(completionKey(sessionID), true)
-      },
-      deferSummary: async (sessionID) => {
-        deferredSummaries.add(sessionID)
-        await ctx.storage.set(summaryKey(sessionID), true)
-      },
-      resumeIdle: () => resumeSummaries(),
-      source,
-    })
+    const { complete, resumeSummary } = createCompletionHandler({ client, source })
     const respond = createAutoResponder({
       client,
       agent,
-      isEnabled: (sessionID) => !completed.has(sessionID),
       onStop: complete,
       promptMetadata: { source },
     })
     const schedule = createAutoScheduler({
       client,
-      directory: ctx.location.directory,
-      agent,
-      respond,
-      resumeSummaries,
+      handlers: { [agent]: respond, review: resumeSummary },
       onError: (sessionID, error) => console.error(`[${source}] ${sessionID}:`, error),
     })
-    const run = () => schedule().catch((error) => console.error(`[${source}] scheduler:`, error))
-    async function resumeSummaries() {
-      const workers = await readWorkerState(client)
-      if (workers.count >= 3) return true
-      if (deferredSummaries.size === 0) return false
 
-      const sessionID = deferredSummaries.values().next().value
-      await ctx.session.prompt({ sessionID, text: summaryPrompt, metadata: { source } })
-      deferredSummaries.delete(sessionID)
-      await ctx.storage.remove(summaryKey(sessionID))
-      return true
-    }
-    const controller = new AbortController()
-    // A foreign completion can free the slot this location is waiting for.
-    void watchAutoSessions({
-      events: ctx.event.subscribe({
-        types: ["session.execution.succeeded"],
-        signal: controller.signal,
-      }),
-      signal: controller.signal,
-      run,
-      onError: (error) => console.error(`[${source}] event subscription:`, error),
+    // A slot freed in one location can resume a session waiting in any other location.
+    await ctx.session.hook("experimental.idle", async (event) => {
+      const session = await client.session.get({ sessionID: event.sessionID })
+      if (session.location.directory === ctx.location.directory) await run(schedule, event.sessionID)
     })
-    void run()
-
-    return () => controller.abort()
+    void run(schedule)
   },
 })
+
+// Location instances share this queue so concurrent scans cannot prompt one session twice.
+let scans = Promise.resolve()
+function run(schedule, idleID) {
+  scans = scans
+    .then(() => schedule(idleID))
+    .catch((error) => console.error(`[${source}] scheduler:`, error))
+  return scans
+}

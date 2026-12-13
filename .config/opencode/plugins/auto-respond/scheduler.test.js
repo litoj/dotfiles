@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createAutoScheduler, watchAutoSessions } from "./scheduler.js"
+import { createAutoScheduler } from "./scheduler.js"
 
-test("every idle auto root is scheduled on every run across all pages", async () => {
+test("every auto root of every location is scheduled on every run across all pages", async () => {
   const requests = []
   const responses = []
   const client = {
@@ -24,21 +24,14 @@ test("every idle auto root is scheduled on every run across all pages", async ()
   }
   const schedule = createAutoScheduler({
     client,
-    directory: "/project",
-    respond: async (sessionID, directory) => responses.push([sessionID, directory]),
+    handlers: { agentic: async (sessionID) => responses.push(sessionID) },
   })
 
   await schedule()
   await schedule()
 
-  assert.deepEqual(responses, [
-    ["ses_one", "/project"],
-    ["ses_two", "/project"],
-    ["ses_one", "/project"],
-    ["ses_two", "/project"],
-  ])
+  assert.deepEqual(responses, ["ses_one", "ses_two", "ses_one", "ses_two"])
   assert.deepEqual(requests[0], {
-    directory: "/project",
     parentID: null,
     archived: false,
     limit: 100,
@@ -46,27 +39,30 @@ test("every idle auto root is scheduled on every run across all pages", async ()
   assert.deepEqual(requests[1], { cursor: "next", limit: 100 })
 })
 
-test("summaries resume after each scheduling pass", async () => {
+test("continuations take free slots before summaries", async () => {
   const calls = []
   const client = {
     session: {
       list: async () => ({
-        data: [{ id: "ses_one", agent: "agentic" }],
+        data: [
+          { id: "ses_review", agent: "review" },
+          { id: "ses_one", agent: "agentic" },
+        ],
         cursor: {},
       }),
     },
   }
   const schedule = createAutoScheduler({
     client,
-    directory: "/project",
-    respond: async () => calls.push("respond"),
-    resumeSummaries: async () => calls.push("summary"),
+    handlers: {
+      agentic: async (sessionID) => calls.push(sessionID),
+      review: async (sessionID) => calls.push(sessionID),
+    },
   })
 
   await schedule()
-  await schedule()
 
-  assert.deepEqual(calls, ["respond", "summary", "respond", "summary"])
+  assert.deepEqual(calls, ["ses_one", "ses_review"])
 })
 
 test("one failed session does not prevent the other sessions from running", async () => {
@@ -85,10 +81,11 @@ test("one failed session does not prevent the other sessions from running", asyn
   }
   const schedule = createAutoScheduler({
     client,
-    directory: "/project",
-    respond: async (sessionID) => {
-      if (sessionID === "ses_one") throw new Error("Unavailable")
-      responses.push(sessionID)
+    handlers: {
+      agentic: async (sessionID) => {
+        if (sessionID === "ses_one") throw new Error("Unavailable")
+        responses.push(sessionID)
+      },
     },
     onError: (sessionID, error) => errors.push([sessionID, error.message]),
   })
@@ -99,21 +96,31 @@ test("one failed session does not prevent the other sessions from running", asyn
   assert.deepEqual(errors, [["ses_one", "Unavailable"]])
 })
 
-test("successful events from every location resume scheduling", async () => {
+test("the idling session counts as free until it is continued", async () => {
   const calls = []
-  const events = [
-    { type: "session.execution.succeeded", location: { directory: "/elsewhere" } },
-    { type: "session.execution.failed", location: { directory: "/project" } },
-    { type: "session.execution.succeeded", location: { directory: "/project" } },
-  ]
+  const client = {
+    session: {
+      list: async () => ({
+        data: [
+          { id: "ses_one", agent: "agentic" },
+          { id: "ses_idle", agent: "agentic" },
+          { id: "ses_review", agent: "review" },
+        ],
+        cursor: {},
+      }),
+    },
+  }
+  const handle = async (sessionID, idleID) => {
+    calls.push([sessionID, idleID])
+    return sessionID === "ses_idle"
+  }
+  const schedule = createAutoScheduler({ client, handlers: { agentic: handle, review: handle } })
 
-  await watchAutoSessions({
-    events: (async function* () {
-      yield* events
-    })(),
-    signal: new AbortController().signal,
-    run: async () => calls.push("run"),
-  })
+  await schedule("ses_idle")
 
-  assert.deepEqual(calls, ["run", "run"])
+  assert.deepEqual(calls, [
+    ["ses_one", "ses_idle"],
+    ["ses_idle", "ses_idle"],
+    ["ses_review", undefined],
+  ])
 })

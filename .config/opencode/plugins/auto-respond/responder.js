@@ -10,39 +10,38 @@ import { readWorkerState } from "./worker-limit.js"
 export function createAutoResponder({
   client,
   agent = "agentic",
-  isEnabled,
-  onStop = async () => {},
+  onStop = async () => false,
   promptMetadata = { source: "auto-respond" },
 }) {
   const pending = new Set()
 
-  return async function respond(sessionID, directory) {
-    if (!isEnabled(sessionID) || pending.has(sessionID)) return
+  // Resolves true when the session received new work.
+  return async function respond(sessionID, idleID) {
+    if (pending.has(sessionID)) return false
 
     pending.add(sessionID)
     try {
       const session = await client.session.get({ sessionID })
-      if (session.parentID || session.agent !== agent) return
-      if (directory && session.location.directory !== directory) return
-      if ((await client.session.active())[sessionID]) return
+      if (session.parentID || session.agent !== agent) return false
+      if (sessionID !== idleID && (await client.session.active())[sessionID]) return false
 
       const messages = await client.session.context({ sessionID })
-      if (!messages.some((message) => message.type === "user")) return
+      // Compaction drops user messages, so an answer marks a started session.
+      const assistant = latestAssistant(messages)
+      if (!assistant) return false
       const last = messages[messages.length - 1]
-      if (last && last.type === "user") return
-      if (isTerminalFailure(latestAssistant(messages))) return
+      if (last.type === "user") return false
+      if (isTerminalFailure(assistant)) return false
 
       const answer = latestAssistantText(messages)
-      const { count } = await readWorkerState(client)
-      if (isStopAnswer(answer)) {
-        await onStop(sessionID, count)
-        return
-      }
+      const { count } = await readWorkerState(client, idleID)
+      if (isStopAnswer(answer)) return (await onStop(sessionID, count)) === true
 
       const prompt = responseFor(answer, count)
-      if (!prompt || !isEnabled(sessionID)) return
+      if (!prompt) return false
 
       await client.session.prompt({ sessionID, text: prompt, metadata: promptMetadata })
+      return true
     } finally {
       pending.delete(sessionID)
     }

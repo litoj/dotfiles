@@ -104,11 +104,13 @@ function opencode
 	~/.local/share/opencode/system-palette/opencode $argv
 end
 
+alias wget='wget --hsts-file=$XDG_CACHE_HOME/wget-hsts'
 alias ls='eza --icons auto'
 alias lt='eza --icons auto -T -L'
 alias ll='eza --icons auto -l'
 alias la='eza --icons auto -l -a'
 
+abbr oc     'omo -c'
 abbr man    batman
 abbr se     'sudoedit'
 abbr sr     'sudo ranger'
@@ -187,19 +189,61 @@ if status is-login && test -z "$DISPLAY" -a "$XDG_VTNR" -eq 1
 	export FZF_DEFAULT_OPTS="--bind='alt-h:backward-char,alt-j:down,alt-k:up,alt-l:forward-char'"
 	export JAVA_HOME=/usr/lib/jvm/default-runtime/ _JAVA_AWT_WM_NONREPARENTING=1 JAVA_TOOL_OPTIONS=-Dsun.java2d.uiScale=2
 	export WINDEDEBUG=-all
-	# for '~' expansion
-	set -x XDG_CONFIG_HOME ~/.config
-	set -x XDG_CACHE_HOME ~/.cache
-	set -x XDG_DATA_HOME ~/.local/share
-	set cache $XDG_CACHE_HOME
-	export GRADLE_USER_HOME=$cache/gradle GOPATH=$cache/go
-	export ANDROID_SDK_HOME=$cache/Google/android ANDROID_AVD_HOME=$cache/Google/android/avd
-	export CARGO_HOME=$cache/cargo NUGET_PACKAGES=$cache/nuget
-	export TEXMFHOME=$cache/texlive2020
+
+	# ── XDG base dirs ──
+	# cache = rebuildable, config = settings, data = state worth keeping
+	export XDG_CONFIG_HOME=$HOME/.config
+	export XDG_CACHE_HOME=$HOME/.cache
+	export XDG_DATA_HOME=$HOME/.local/share
+	export XDG_STATE_HOME=$HOME/.local/state
+
+	# ── AI tools ──
+	export CLAUDE_CONFIG_DIR=$XDG_CONFIG_HOME/claude
+	# Its memory prompt tells every agent to write under the config dir
+	export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
+	# OpenCode would otherwise load ~/.claude CLAUDE.md and skills into its prompt
+	export OPENCODE_DISABLE_CLAUDE_CODE=1
+	export OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1
+	export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1
+
+	# ── Package caches ──
+	export npm_config_cache=$XDG_CACHE_HOME/npm
+	export YARN_CACHE_FOLDER=$XDG_CACHE_HOME/yarn
+	export NUGET_PACKAGES=$XDG_CACHE_HOME/nuget
+	export GRADLE_USER_HOME=$XDG_CACHE_HOME/gradle
+	export CARGO_HOME=$XDG_CACHE_HOME/cargo
+	export GOPATH=$XDG_CACHE_HOME/go
+	export MAVEN_OPTS=-Dmaven.repo.local=$XDG_CACHE_HOME/maven/repository
+
+	# ── Toolchains and prefixes (data) ──
+	export BUN_INSTALL=$XDG_DATA_HOME/bun
+	export PYENV_ROOT=$XDG_DATA_HOME/pyenv
+	export WINEPREFIX=$XDG_DATA_HOME/wine
+	export DOTNET_CLI_HOME=$XDG_DATA_HOME/dotnet
+	export ANDROID_USER_HOME=$XDG_DATA_HOME/android
+	export ANDROID_SDK_HOME=$XDG_CACHE_HOME/Google/android
+	export ANDROID_HOME=$XDG_CACHE_HOME/Google/android
+	export ANDROID_AVD_HOME=$XDG_CACHE_HOME/Google/android/avd
+	export TEXMFHOME=$XDG_CACHE_HOME/texlive2020
+	export TEXMFVAR=$XDG_CACHE_HOME/texlive/texmf-var
+	export TEXMFCONFIG=$XDG_CONFIG_HOME/texlive
+
+	# ── App config ──
+	export DOCKER_CONFIG=$XDG_CONFIG_HOME/docker
+	export JUPYTER_CONFIG_DIR=$XDG_CONFIG_HOME/jupyter
+	export IPYTHONDIR=$XDG_CONFIG_HOME/ipython
+	export GTK2_RC_FILES=$XDG_CONFIG_HOME/gtk-2.0/gtkrc
+	export _JAVA_OPTIONS=-Djava.util.prefs.userRoot=$XDG_CONFIG_HOME/java
+
+	# ── Shell histories ──
+	export PSQL_HISTORY=$XDG_STATE_HOME/psql_history
+	export SQLITE_HISTORY=$XDG_STATE_HOME/sqlite_history
+	export MYSQL_HISTFILE=$XDG_STATE_HOME/mysql_history
+
 	export QT_QPA_PLATFORMTHEME=qt5ct QT_QPA_PLATFORM=wayland RADV_EXPERIMENTAL=video_decode
 	export XDG_CURRENT_DESKTOP=sway MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland
 	export XMODIFIERS=@im=fcitx QT_IM_MODULE=fcitx GTK_IM_MODULE=fcitx
-	export PATH="$HOME/.pyenv/shims:$PATH"
+	export PATH="$PYENV_ROOT/shims:$PATH"
 	WLR_RENDERER=vulkan sway &>/dev/null < /dev/null # to disable stdin and not cause term apps to open in tty
 else if status --is-interactive && test -f .python-version -o -f ../.python-version
 	pyenv init - | source

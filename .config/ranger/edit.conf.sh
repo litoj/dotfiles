@@ -1,7 +1,8 @@
 # config for ../../bin/xdg-open
 TERM_BLOCKING=1
 
-try 'tar -xvf' .bz2 .gz .tgz .xz .zst
+try 'gzip -d' .gz
+try 'tar -xvf' .bz2 .tar.gz .tgz .xz .zst
 try '7z x' .7z .tar .rar .zip .deb
 try @blockbench .json
 try @engrampa .jar

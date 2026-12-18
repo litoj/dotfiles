@@ -14,4 +14,5 @@ try "$BROWSER" http: https:
 try 'java -jar' .jar
 try '' .AppImage # execute the file itself
 try jupyter-notebook .ipynb
+try firefox .html
 FALLBACK=$EDITOR

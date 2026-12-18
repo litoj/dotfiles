@@ -1,6 +1,7 @@
 import { Plugin } from "@opencode/plugin"
 
 const CAP = 250_000
+// const CAP = 1000_000
 
 export default Plugin.define({
 	id: "context-cap",

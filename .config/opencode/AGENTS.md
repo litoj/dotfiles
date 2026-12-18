@@ -46,7 +46,6 @@
 
 ## Dividing work
 
-- Max 3 subagents running at once, count the active ones before dispatch
 - Background subagent launched = end the turn, no trailing talk
 - When using subagents, always ensure that their problem description is clearly distinct
   - Any shared parts of work should be done beforehand - avoid duplication
@@ -144,7 +143,7 @@ Example:
    - **DO NOT WRITE ANY OF YOUR TEST STATE NONSENSE IN THERE.**
    - **A FIX AMENDS THE COMMIT OF THE CHANGE IT BELONGS TO, ONLY DISTINCT WORK ADDS A NEW COMMIT**
    - **THE COMMIT MESSAGE MUST ADHERE TO THE Comments and documentation spec**
-   - always add an `Assisted-by: opencode:<modelname>` trailer, where `<modelname>` is the configured model ID
+   - always add an `Assisted-by: <env name (opencode, omo…)>:<modelname>` trailer, where `<modelname>` is the configured model ID
 
 ## Before you finish
 

@@ -6,3 +6,5 @@ __pycache__/
 .config/htop/htop_history
 .config/xkb/main_*.combined
 .config/xkb/symbols/jprom.json
+.config/opencode/service.json
+.config/opencode/package*.json

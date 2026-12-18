@@ -1,0 +1,256 @@
+#!/usr/bin/bash
+#sway/outputs - rofi menu for the runtime settings of a monitor
+
+menu() { # <prompt> [rofi args] with entries on stdin
+	rofi -dmenu -i -p "$@"
+}
+
+state() { # <jq filter> applied to the chosen output
+	swaymsg -t get_outputs | jq -r --arg o "$output" ".[] | select(.name == \$o) | $1"
+}
+
+apply() { # <command>
+	# shellcheck disable=SC2086 # the command is split into its words
+	swaymsg output "$output" $1 ||
+		{ notify-send -u critical "$output" "$1 failed" && return 1; }
+	verify "$1"
+}
+
+# Sway replies with success even when the modeset fell back to another value.
+verify() { # <command>
+	local words i setting reported
+	read -ra words <<< "$1"
+	while IFS= read -r reported; do
+		setting=${reported%%: *}
+		reported=${reported#*: }
+		for ((i = 0; i + 1 < ${#words[@]}; i++)); do
+			[[ ${words[i]} == "$setting" ]] || continue
+			case $reported in
+				unreported | "${words[i + 1]}") ;;
+				# smart is reported as the filter it resolves to
+				*) [[ ${words[i + 1]} == smart ]] ||
+					notify-send -u critical "$output" "$setting ${words[i + 1]} not applied, sway uses $reported" ;;
+			esac
+		done
+	done < <(entries)
+}
+
+# The screen may be black, so anything but an explicit Keep reverts.
+confirm() { # <new command> <old command>
+	apply "$1" || return
+	[[ $(printf '%s\n' Revert Keep | timeout 10 rofi -dmenu -p "Keep $1? (10s)") == Keep ]] ||
+		apply "$2"
+}
+
+choose() { # <setting> <values...>
+	printf '%s\n' "${@:2}" | menu "$1 ($value)" -no-custom
+}
+
+set_value() { # <setting> <values...>
+	local new
+	new=$(choose "$@") && apply "$1 $new"
+}
+
+set_risky() { # <setting> <values...>
+	local new
+	new=$(choose "$@") && confirm "$1 $new" "$1 $value"
+}
+
+opposite() {
+	[[ $value == on ]] && echo off || echo on
+}
+
+mode() {
+	local modes
+	mapfile -t modes < <(state '.modes[] | "\(.width)x\(.height)@\(.refresh / 1000)Hz"' | awk '!seen[$0]++')
+	set_risky mode "${modes[@]}"
+}
+
+scale() {
+	local new
+	new=$(printf '%s\n' 1 1.25 1.5 1.75 2 | menu "scale ($value)") && apply "scale $new"
+}
+
+# Only the format offered to screen capture clients reveals the depth.
+bit_depth() {
+	# a powered off monitor never delivers a frame
+	[[ $(state .power) == true ]] || { echo unreported && return; }
+	case $(WAYLAND_DEBUG=1 timeout 1 grim -o "$output" -t ppm /dev/null 2>&1 |
+		sed -n 's/.*\.shm_format(\([0-9]*\)).*/\1/p' | head -1) in
+		909199186) echo 6 ;;              # RG16
+		0 | 1 | 875709016) echo 8 ;;      # AR24 XR24 XB24
+		808669784 | 808665688) echo 10 ;; # XR30 XB30
+		*) echo unreported ;;
+	esac
+}
+
+# Arrows point from the chosen monitor to its neighbour.
+geometry='
+	def axes: if . == "←" or . == "→" then ["x", "width", "y", "height"] else ["y", "height", "x", "width"] end;
+	def opposite: {"←": "→", "→": "←", "↑": "↓", "↓": "↑"}[.];
+	def after: . == "→" or . == "↓";
+	def overlaps($r; $pos; $len): .[$pos] < $r[$pos] + $r[$len] and $r[$pos] < .[$pos] + .[$len];
+	def attach($side; $r): ($side | axes) as [$pos, $len]
+		| .[$pos] = if $side | after then $r[$pos] + $r[$len] else $r[$pos] - .[$len] end;
+	def touches($side; $r): ($side | axes) as [$pos, $_, $cross, $crosslen]
+		| .[$pos] == attach($side; $r)[$pos] and overlaps($r; $cross; $crosslen);
+	def rects: map(select(.active) | {key: .name, value: .rect}) | from_entries;
+'
+
+neighbours() {
+	swaymsg -t get_outputs | jq -r --arg o "$output" "$geometry"'
+		rects | .[$o] as $self | del(.[$o])
+		| [to_entries[] | ("←", "→", "↑", "↓") as $side
+			| select(.value | touches($side; $self)) | $side + .key]
+		| join(" ")'
+}
+
+# Prefers the layout that moves the fewest other monitors.
+layout() { # <arrow><monitor>...
+	swaymsg -t get_outputs | jq -r --arg o "$output" "$geometry"'
+		def align($r; $pos; $len): .[$pos] = ($r[$pos], $r[$pos] + $r[$len] - .[$len]);
+		def follow($near):
+			if $near == [] then . else
+				. as $all | $near[0] as {$side, $name} | $all[$o] as $self | ($side | axes) as [$_, $_, $cross, $crosslen]
+				| $all[$name]
+				| (select(touches($side; $self)), (attach($side; $self) | align($self; $cross; $crosslen)))
+				| . as $moved | $all | .[$name] = $moved | follow($near[1:])
+			end;
+		def disjoint: [.[]] as $r
+			| any(range($r | length) as $i | range($i) as $j
+				| $r[$i] | overlaps($r[$j]; "x"; "width") and overlaps($r[$j]; "y"; "height"); .) | not;
+		def reach($all): . as $names
+			| [$all | to_entries[] | select(
+				.key as $name | .value as $rect
+				| any($names[]; . == $name or ($all[.] as $r | any("←", "→", "↑", "↓"; . as $side | $rect | touches($side; $r))))
+			).key]
+			| if length == ($names | length) then . else reach($all) end;
+		# The cursor cannot cross gaps or corners, so detached groups slide in by the shortest move.
+		def close_gaps: . as $all | ([$o] | reach($all)) as $placed
+			| [
+				(($all | keys) - $placed)[] as $name | ([$name] | reach($all)) as $group
+				| $all[$name] as $from | $all[$placed[]] as $r
+				| ("←", "→", "↑", "↓") as $side | ($side | axes) as [$_, $_, $cross, $crosslen]
+				| $from | attach($side; $r)
+				| (select(overlaps($r; $cross; $crosslen)), align($r; $cross; $crosslen))
+				| (.x - $from.x) as $dx | (.y - $from.y) as $dy
+				| reduce $group[] as $member ($all; .[$member].x += $dx | .[$member].y += $dy)
+				| select(disjoint)
+				| {cost: (($dx | fabs) + ($dy | fabs)), rects: .}
+			]
+			| if . == [] then $all else min_by(.cost).rects | close_gaps end;
+
+		rects as $old
+		| ($ARGS.positional | map({side: .[:1], name: .[1:]})) as $near
+		| $near[0] as $first | $old[$first.name] as $anchor
+		| ($first.side | axes) as [$pos, $_, $cross, $crosslen]
+		| [$near[] | select(.side == $first.side) | $old[.name]] as $row
+		| [
+			$old[$o] | attach($first.side | opposite; $anchor)
+			| (
+				# a neighbour on the other axis fixes the free coordinate
+				($near[] as $n | select(($n.side | axes)[0] != $pos)
+					| .[$cross] = attach($n.side | opposite; $old[$n.name])[$cross]),
+				align($anchor; $cross; $crosslen),
+				# centering reaches several neighbours on one side
+				(.[$cross] = ((([$row[][$cross]] | min) + ([$row[] | .[$cross] + .[$crosslen]] | max) - .[$crosslen]) / 2 | floor))
+			) as $self
+			| $old | .[$o] = $self | follow($near) | select(disjoint) | close_gaps
+		]
+		| sort_by([to_entries[] | select(.value != $old[.key])] | length)[0] // empty
+		# Xwayland windows get no pointer input at negative coordinates
+		| ([.[].x, 0] | min) as $x | ([.[].y, 0] | min) as $y
+		| map_values("pos \(.x - $x) \(.y - $y)")
+		# sway rearranges monitors without an explicit position
+		| .[$o] + (del(.[$o]) | to_entries | map("; output \(.key) \(.value)") | add // "")
+	' --args "$@"
+}
+
+position() {
+	local others picked=() options name choice new
+	mapfile -t others < <(swaymsg -t get_outputs |
+		jq -r --arg o "$output" '.[] | select(.active and .name != $o).name')
+
+	while ((${#others[@]})); do
+		options=()
+		((${#picked[@]})) && options=(done)
+		for name in "${others[@]}"; do
+			options+=("←$name" "→$name" "↑$name" "↓$name")
+		done
+		choice=$(choose "${picked[*]:-position}" "${options[@]}") || return
+		[[ $choice == done ]] && break
+		picked+=("$choice")
+		mapfile -t others < <(printf '%s\n' "${others[@]}" | grep -vxF -- "${choice:1}")
+	done
+
+	new=$(layout "${picked[@]}")
+	if [[ $new ]]; then
+		apply "$new"
+	else
+		notify-send -u critical "$output" "${picked[*]} overlaps another monitor, pick its side too"
+	fi
+}
+
+entries() {
+	if [[ $(state .active) != true ]]; then
+		echo "enabled: off"
+		return
+	fi
+	echo "position: $(neighbours)"
+	# ordered by how often a setting is used
+	state '
+		def onoff: if . then "on" else "off" end;
+		"mode: \(.current_mode | "\(.width)x\(.height)@\(.refresh / 1000)Hz")",
+		"scale: \(.scale + 0)",
+		if .features.hdr then "hdr: \(.hdr | onoff)" else empty end,
+		"enabled: \(.active | onoff)",
+		"adaptive_sync: \(.adaptive_sync_status == "enabled" | onoff)",
+		"render_bit_depth: '"$(bit_depth)"'",
+		"transform: \(.transform)",
+		"scale_filter: \(.scale_filter)",
+		"subpixel: \(.subpixel_hinting)",
+		"allow_tearing: \(.allow_tearing | onoff)",
+		"max_render_time: \(if .max_render_time == 0 then "off" else .max_render_time end)"'
+}
+
+while output=$(swaymsg -t get_outputs |
+	jq -r '.[] | "\(.name)  \(.make) \(.model)\(if .active then "" else " (disabled)" end)"' |
+	menu Monitor -no-custom); do
+	output=${output%% *}
+
+	while action=$(entries | menu "$output" -no-custom); do
+		setting=${action%%:*}
+		value=${action#*: }
+		case $setting in
+			position) position ;;
+			mode) mode ;;
+			scale) scale ;;
+			scale_filter) set_value "$setting" linear nearest smart ;;
+			transform) set_risky "$setting" normal 90 180 270 flipped flipped-90 flipped-180 flipped-270 ;;
+			subpixel) set_value "$setting" rgb bgr vrgb vbgr none ;;
+			max_render_time) set_value "$setting" off 1 2 3 4 5 6 7 8 ;;
+			render_bit_depth)
+				# reverting needs a valid depth, 8 is the sway default
+				[[ $value == unreported ]] && value=8
+				set_risky "$setting" 6 8 10
+				;;
+			adaptive_sync | allow_tearing) apply "$setting $(opposite)" ;;
+			hdr)
+				# an explicit 8 bit depth would survive enabling HDR and cause banding
+				commands=("hdr on render_bit_depth 10" "hdr off render_bit_depth 8")
+				if [[ $value == on ]]; then
+					confirm "${commands[1]}" "${commands[0]}"
+				else
+					confirm "${commands[0]}" "${commands[1]}"
+				fi
+				;;
+			enabled)
+				if [[ $value == on ]]; then
+					confirm disable enable
+				else
+					apply enable
+				fi
+				;;
+		esac
+	done
+done

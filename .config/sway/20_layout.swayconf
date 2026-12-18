@@ -54,15 +54,15 @@ for_window [app_id=".*wl_mirror"] move workspace mirror, focus, focus output $d1
 
 # Outputs
 output * adaptive_sync on
-output $d1 pos 0 1200
-output $dMedia scale 2 hdr off
+output $d1 pos 0 1200 scale 1
+output $dMedia scale 2 hdr on render_bit_depth 10 res 3840x2160@24.000Hz
 
 workspace $w1 output $d1
 # by not specifying an output, $w2 will be assigned to the first new output
 workspace $wBrowser output $d1 $d2
-workspace $wMedia output $dMedia $d1
-workspace $wGame output $dMedia $d1
 workspace "mirror" output HDMI-A-1 DP-1
+workspace $wGame output $dMedia $d1
+workspace $wMedia output $dMedia $d1
 workspace $w1
 
 # Window border colours

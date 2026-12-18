@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { setTPMRetryDelay } from "./retry.js"
+import { setEInfraRetryDelay, setTPMRetryDelay } from "./retry.js"
 
 const retryInput = ({
+  attempt = 2,
   status = 429,
   includeStatus = true,
   type = status === 429 ? "provider.rate-limit" : "provider.internal",
@@ -10,6 +11,7 @@ const retryInput = ({
   body,
   decision = { retry: true, delay: 1000 },
 } = {}) => ({
+  attempt,
   decision,
   error: {
     type,
@@ -84,10 +86,40 @@ test("leaves non-429 and non-TPM retry decisions unchanged", () => {
 })
 
 test("does not re-enable a retry that the runtime has disallowed", () => {
-  const decision = { retry: false }
-  const input = retryInput({ decision })
+  for (const setDelay of [setTPMRetryDelay, setEInfraRetryDelay]) {
+    const decision = { retry: false }
+    const input = retryInput({ decision })
 
-  setTPMRetryDelay(input)
+    setDelay(input)
+
+    assert.equal(input.decision, decision)
+  }
+})
+
+test("replaces the e-infra reset time with 10 seconds, then one minute", () => {
+  const delays = [2, 3, 4, 11].map((attempt) => {
+    const input = retryInput({
+      attempt,
+      message: "Limit type: max_parallel_requests. Current limit: 4, Remaining: 0.",
+      decision: { retry: true, delay: 900_000 },
+    })
+    setEInfraRetryDelay(input)
+    return input.decision
+  })
+
+  assert.deepEqual(delays, [
+    { retry: true, delay: 10_000 },
+    { retry: true, delay: 60_000 },
+    { retry: true, delay: 60_000 },
+    { retry: true, delay: 60_000 },
+  ])
+})
+
+test("leaves e-infra errors other than rate limits unchanged", () => {
+  const input = retryInput({ status: 500 })
+  const decision = input.decision
+
+  setEInfraRetryDelay(input)
 
   assert.equal(input.decision, decision)
 })

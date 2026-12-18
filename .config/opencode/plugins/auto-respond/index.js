@@ -2,7 +2,7 @@ import { OpenCode } from "@opencode/client"
 import { Service } from "@opencode/client/service"
 import { Plugin } from "@opencode/plugin"
 import { createAutoResponder } from "./responder.js"
-import { setTPMRetryDelay } from "./retry.js"
+import { setEInfraRetryDelay, setTPMRetryDelay } from "./retry.js"
 import { createAutoScheduler } from "./scheduler.js"
 import { createWorkerLimit } from "./worker-limit.js"
 
@@ -18,6 +18,7 @@ export default Plugin.define({
     const client = OpenCode.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) })
 
     await ctx.session.hook("retry", setTPMRetryDelay)
+    await ctx.session.hook("retry", setEInfraRetryDelay, { providerID: "e-infra" })
     await ctx.tool.hook(
       "execute.after",
       createWorkerLimit({ client, interrupt: (input) => ctx.session.interrupt(input) }),

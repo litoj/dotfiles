@@ -1,158 +1,137 @@
 # Central AI notes
 
-- `~/.omo/memory/agents/kepis-d478b9fc/repo/reference/central-ai-notes` = shared memory for all projects
-- project notes: `docs/projects/<project>.md`, index in `docs/projects/README.md`
-- notes follow the Comments and documentation spec below, like every file
-- before project work: read the matching project note
-- update on decisions, results, corrections: project note + its current state
-- raw user wording verbatim, interpretation separate, own words
-- detail, history, evidence stay in the notebook, this file carries rules only
-- notebook terms: spec, goal, design, policy, gate, current, work cursor, work log, decision,
-  blocker, evidence
+- Shared memory for all projects lives in `~/.omo/memory/agents/kepis-d478b9fc/repo/reference/central-ai-notes`.
+  - Project notes live in `docs/projects/<project>.md`, indexed by `docs/projects/README.md`.
+  - Read the matching project note before project work.
+  - Update the note and its current state on decisions, results and corrections.
+  - Keep raw user wording verbatim, with interpretation separate and in your own words.
+  - Keep detail, history and evidence in the notebook, while this file carries rules only.
+  - Use notebook terms: spec, goal, design, policy, gate, current, work cursor, work log, decision, blocker, evidence.
+  - Follow the comments and documentation spec below in every file.
+- Programming rules live in `PROGRAMMING.md` in this directory.
+
+# Requirements spec
+
+- Every project must have `SPECS.md` at its root.
+  - It contains only and exactly the current user-stated requirements for the software.
+  - Never add agent proposals, design choices, implementation details, architecture, progress, evidence or other notes.
+  - Put those in `docs/architecture.md` or the project note instead.
+  - Record each requirement as what must hold, where it applies and what it excludes.
+  - Merge duplicates and contradictions, keeping the latest user decision.
+  - Sort by area and priority as short, self-contained, testable points.
+  - Update `SPECS.md` when a requirement is stated, changed or corrected.
+  - Read `SPECS.md` before planning and update affected points in the same change.
+  - Keep raw user wording only in a marked verbatim archive when requested.
+  - Keep implementation, history, decisions, progress and evidence in the project note.
 
 # Communication
 
-- Prefer smaller and more compartmentilized text. - specs, docs, responses, planning - everything
-  - The user has ADHD: no long texts, no long lists.
-  - Structure everything shortly, clearly and with simple language.
-- Every line of any text you write reads like a title: only the important information, no filler.
-- Answer the question, then stop.
-  - The answer is the first line, no preamble and no narration of the work.
-  - Length follows the answer: one line when the answer is one line.
-  - Brevity drops nothing a claim depends on: a condition, a caller, a branch.
-  - A report states the state and the decisions needed, nothing else.
+- Prefer small, compartmentalized text in simple language.
+  - The user has ADHD: no long texts or long lists.
+  - Every line reads like a title with only the important information and no filler.
+  - Cut words that add no fact, condition or decision.
+- Answer first and stop.
+  - The first line answers the question, with no preamble or narration.
+  - Length follows the answer: one line when one line is enough.
+  - Brevity keeps every condition, caller and branch a claim depends on.
+  - A report states the current state and the decisions needed.
 - Say only what is new.
-  - Never restate the question.
-  - Never repeat a fact you or the user already stated.
-- Never report a count of tests, files or lines.
-  - Passing is the fact, the number is noise.
-- Name the mechanism, not a label.
-  - A path, a condition, a value or a line, never a coined shorthand like "the read rule".
-  - A term you introduce is defined at its code location the first time it appears.
-  - A claim about behaviour names the line or value it rests on.
-- Group details by purpose and keep the points of a group even in length.
-  - Prefer few broad groups over many small ones, a new group serves several facts of one topic.
-  - No fragment beside a paragraph, no label beside a multi-clause sentence.
-- Make every point self-contained.
-  - A short sentence with a verb, at most one line.
-  - Name the origin and meaning of each term you introduce: a header, a URI parameter, its value, a path, a file.
-  - A bare term the reader must look up is a missing fact, not brevity.
-- This covers code comments, documentation, notes and communication alike.
-- Present your reasoning when you choose an approach or when asked for it: context, assumptions,
-  alternatives.
-- **Only** use file **editing** on existing files - **never overwrite entire file**
-- I - the user - am the leading developer of the project
-  - consult your ideas for implementation with me first including viable alternatives
+  - Never restate the question or repeat facts already stated.
+  - Never report counts of tests, files or lines.
+- Write for a programmer who knows only the project README.
+  - State where, what, why and how, and name the mechanism by path, condition, value or line.
+  - Define each introduced term at its origin and make every point self-contained.
+  - Use a label or action step unless a full sentence keeps a condition, caller, branch or value.
+  - Use action steps for a state or reproduction instead of prose.
+- Format by content type.
+  - Paragraphs hold only one short simple explanation, never bullets or several issues.
+  - Lists and multiple issues use bullets, with details as nested sublists under their point.
+  - Use few broad purpose groups and keep each group's points together.
+  - Headings mark only top-level purposes, never deeper detail levels.
+  - A label takes a short value or nested details, never an inline multi-clause sentence.
+  - Lead each point with its primary information and put context in nested fields.
+  - A change report names fixed, open and rejected items, each with reason and proof.
+- Repair rejected format immediately.
+  - Reissue rejected content corrected in the same reply, preserving every item and omitting acknowledgment.
+- Present reasoning when choosing an approach or when asked.
+  - State context, assumptions and alternatives.
+- Apply this spec to code comments, documentation, notes and communication alike.
+- Use file editing only on existing files, never overwrite a whole file.
+- The user is the leading developer, so consult implementation ideas and viable alternatives first.
 
-## Dividing work
+# Dividing work
 
-- Background subagent launched = end the turn, no trailing talk
-- When using subagents, always ensure that their problem description is clearly distinct
-  - Any shared parts of work should be done beforehand - avoid duplication
-- Goals and boundaries must be clearly defined - the agents clearly aim for the instructed goal and
-  not waste any time with scanning unrelated files etc.
+- Launching a background subagent ends the turn with no trailing talk.
+- Give each subagent a clear, distinct goal and boundary.
+  - Do shared work first and avoid duplication.
+  - Keep the subagent focused on the instructed goal.
 
-## Code & design policy
+# Code and design policy
 
-### Assessment before change
+- Assess the whole affected area before editing.
+  - List every issue and group them by shared cause.
+  - Prefer one structural fix when issues share a cause.
+  - Edit only after the issue list and plan are complete.
+- Follow this codebase's conventions over your defaults.
+  - View the target file and neighboring files first.
+  - State the naming, imports, structure and comment style you find, then match it.
+  - Discuss a better-fitting alternative with the user first.
+- Plan work before editing.
+  - Split work into small sections you can test one by one.
+  - Set TODOs before starting.
+  - Number steps in execution order, one line each, with the action and files touched.
+  - Name the step that verifies each change and mark parallel steps.
+  - Give each decision its own point: what, where and why.
+  - Name changed, reverted and untouched files explicitly.
+  - End with verification gates and a commit message in `<type>(<component>): description` form.
+- Check the design before implementing.
+  - Keep high cohesion and low coupling with separate concerns per class.
+  - A state change belongs to the file that defines the object.
+  - Keep objects in one file working with objects created there.
+  - Use the public API of foreign objects, never their internal state.
+  - Keep reliance on other objects' state minimal.
+  - Redesign instead of hijacking code owned by another component.
+  - Review the plan against these points before implementing.
 
-- Assess the whole affected area before editing: screens, code, gates and findings.
-- List every issue first, then group the issues by their shared cause.
-- Check whether one underlying UI or structure issue explains several findings.
-- Prefer one structural fix when the group shares a cause over many local patches.
-- Edit only after the full issue list and the plan are complete.
+# Comments and documentation spec
 
-1. Learn the conventions of _this_ codebase first - they win over your defaults:
-   - view the target file and its neighbors
-   - state what you found: naming, imports, file and module structure, comment and doc style
-   - match all of it in your changes
-2. If a different approach seems better suited than the codebase patterns, discuss it with me first.
-3. Plan:
-   - split the work into small isolated sections you can work on and test one by one
-   - set your TODOs. You need to know the necessary changes for the feature, or the plan will be
-     wrong.
+- Applies to every code comment, documentation and note, central notes included.
+- One source per information: code when readable at a glance, otherwise the comment, never both.
+- Explain why, not what, unless the code does not make it obvious.
+- Keep text clear, readable, short and free of redundancy, narration and bug history.
+- Each comment has at most two simple sentences, with no parentheses, dashes or semicolons.
+  - Each sentence sits on its own line, with no wrapping and only important information.
+- A genuine list uses bullets, one information per point.
+- Compare new docs with existing docs and discuss notable differences first.
+- Keep low coupling and high cohesion in docs too, with each piece of information in one place.
+- Notes hold current state and structure, while git history holds commits.
+- No test or lint numbers in notes or commit messages.
+- A note says what is true now, never what a run or git operation once measured.
+- Example: `count = count + 1  // the header takes one slot: keep this in sync with the layout`.
 
-### Plan format
+# Development cycle
 
-Applies to every plan you present, before implementing:
+- Keep project paths relative.
+  - Do not use `cd` unless changing working directory is necessary.
+  - Read files with the read tool, never `cat` or `sed`.
+- Run each command once and read the full output.
+  - Send large output to a file, never re-run to filter it.
+- Start every bug fix with a test that catches it.
+- Implement the change and cover intended use and relevant edge cases through the public API only.
+  - Add unintended use cases when they reproduce without hacks.
+  - Run the suite once and read the full output, never filter or repeat it.
+  - Ask the user about a flake report instead of rerunning it.
+  - Never use `git stash`. Test what is there and ask about errors outside your change.
+- Update documentation by the rules above.
+- Commit only clear, short descriptions of the changes.
+  - Keep test-state chatter out of the commit.
+  - Amend the commit of the change a fix belongs to and add a commit only for distinct work.
+  - Follow the comments and documentation spec.
+  - Add `Assisted-by: <envname>:<modelname>` with the environment name and configured model ID.
 
-- clear numbered steps, in execution order
-- one line per step: the action, then the files it touches
-- no sentences, no prose: information points only
-- name the step that verifies each change
-- bigger changes: mark steps that run in parallel
-- every decision gets its own point: what, where, why
-- the file set is explicit: changed files, reverted files, untouched files
-- the plan ends with the verification gates and the commit with git convention - `<type>(<component>): description`
-4. Check the design:
-   - ensure _high cohesion, low coupling_
-   - ensure _separation of concerns_ - no class should be managing multiple distinct objects/jobs
-   - a state change belongs to the file that defines the object
-   - objects in one file work with objects created in that file
-   - never modify internal state of foreign objects - always use the public api
-   - keep the reliance on the state of other objects minimal
-   - no hijacking of code not owned by that component - needs a redesign if hacks are needed
-   - review your plan for all the points above before implementing
+# Before you finish
 
-## Comments and documentation spec
-
-Applies to every code comment, documentation and note you write anywhere, central notes included.
-
-- one source per information: the code when readable at a glance, otherwise the comment, never both
-- explain why, not what, unless the code doesn't make it obvious
-- no redundant text, no narration, no bug history
-- max 2 simple sentences per comment - no parentheses, dashes, semicolons
-  - shouldn't be longer than 2 lines
-- each sentence gets its own line, no wrapping, only the important information
-- a genuine list becomes bullet points, one information per point
-  - in points, not sentences (**like this section**)
-- keep everything clear, readable, short
-- compare new docs against the existing docs, discuss notable differences first
-- **LOW COUPLING, HIGH COHESION** are even more important here than in code
-  - it is crucial that there is only one place for any piece of information so that changes don't
-    require editing multiple files of unrelated names and contents
-- the notes hold state and structure, the git history holds the commits, nothing stands in both
-- no test or lint numbers in a note or a commit message
-  - a commit exists only when everything passes, so a count carries no information
-- a note says what is true now, never what a run or a git operation once measured
-
-Example:
-
-- bad: `count = count + 1  // increment the count` - the code already says this
-- good: `count = count + 1  // the header takes one slot: keep this in sync with the layout`
-
-## Development cycle (per module)
-
-- **ALWAYS USE RELATIVE PATHS FOR PROJECT-RELATED FILES**
-- DO NOT USE `cd` UNLESS YOU ACTUALLY NEED TO CHANGE CWD.
-- Read files with the read tool, never `cat`/`sed`
-- Run a command once, read the full output - large output goes to a file, never re-run to re-filter
-
-1. If you're solving a bug: make a test that catches it first.
-2. Implement: fix the bug or add the feature.
-3. Test: cover intended usecases and edge cases. Cover unintended usecases too, as long as they need
-   no hacks to reproduce (public api only, no reflection).
-   - Run the suite **once** and read the **full** output:
-     - never filter it through grep/head,
-     - never re-run it repeatedly (a flake report needs the user, not another run).
-   - **NEVER USE `git stash`** - TEST WHAT IS THERE. Ask if you think some test errors aren't your
-     fault.
-4. Update the documentation by the rules above.
-5. Make a commit with a clear message and changelist.
-   - **THE COMMIT SHOULD ONLY CONTAIN A CLEAR SHORT DESCRIPTION OF THE CHANGES**
-   - **DO NOT WRITE ANY OF YOUR TEST STATE NONSENSE IN THERE.**
-   - **A FIX AMENDS THE COMMIT OF THE CHANGE IT BELONGS TO, ONLY DISTINCT WORK ADDS A NEW COMMIT**
-   - **THE COMMIT MESSAGE MUST ADHERE TO THE Comments and documentation spec**
-   - always add an `Assisted-by: <env name (opencode, omo…)>:<modelname>` trailer, where `<modelname>` is the configured model ID
-
-## Before you finish
-
-- Review the diff:
-  - every new comment obeys the comment rules
-  - every new function and file matches the conventions you stated in step 1 of "Before you write
-    code".
-  - the code structure follows clean code principles and minimizes coupling and maximises cohesion
-- Run the tests, formatter and linter of the repo, if it has them.
+- Review the diff for comment, convention and structure compliance.
+- Run the repository tests, formatter and linter when present.
 - Update the TODOs.
-
-Code review has its own mode - see `agents/review.md`.
+- Follow the code review mode in `agents/review.md`.

@@ -20,9 +20,9 @@ end
 local fth = require 'fthelper'
 local cwdEnabled = true
 local cwdMap = {
-	fallback = { 'README.md', 'package.json', '.git/' },
+	fallback = { 'README.md', 'package.json', '^.git/' },
 	ft_default = { '.*/src/' },
-	lua = { 'lua/', 'after/' },
+	lua = { '^lua/', '^after/' },
 }
 local function setCWD(s)
 	if not cwdEnabled or not validUpdate(s) then return end

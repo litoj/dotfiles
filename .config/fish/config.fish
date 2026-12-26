@@ -201,6 +201,8 @@ if status is-login && test -z "$DISPLAY" -a "$XDG_VTNR" -eq 1
 	export CLAUDE_CONFIG_DIR=$XDG_CONFIG_HOME/claude
 	# Its memory prompt tells every agent to write under the config dir
 	export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
+	# No session transcripts or prompt history under projects/
+	export CLAUDE_CODE_SKIP_PROMPT_HISTORY=1
 	# OpenCode would otherwise load ~/.claude CLAUDE.md and skills into its prompt
 	export OPENCODE_DISABLE_CLAUDE_CODE=1
 	export OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1
@@ -232,7 +234,6 @@ if status is-login && test -z "$DISPLAY" -a "$XDG_VTNR" -eq 1
 	export DOCKER_CONFIG=$XDG_CONFIG_HOME/docker
 	export JUPYTER_CONFIG_DIR=$XDG_CONFIG_HOME/jupyter
 	export IPYTHONDIR=$XDG_CONFIG_HOME/ipython
-	export GTK2_RC_FILES=$XDG_CONFIG_HOME/gtk-2.0/gtkrc
 	export _JAVA_OPTIONS=-Djava.util.prefs.userRoot=$XDG_CONFIG_HOME/java
 
 	# ── Shell histories ──

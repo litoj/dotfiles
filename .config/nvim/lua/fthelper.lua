@@ -6,7 +6,7 @@ function M.findUpFile(luapat, dir, allow_home)
 
 	local file = true
 	if luapat:sub(-1) == '/' then
-		luapat = luapat:sub(1, -2)
+		luapat = luapat:gsub('/$','$')
 		file = false
 	end
 

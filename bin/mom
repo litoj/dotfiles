@@ -43,9 +43,13 @@ download() { # TODO: allow video; allow qual/fmt selection through a picker
 		src=${src[i]%%&*}
 		function isolated() {
 			local prefix=$prefix-${src#*=}-
-			local cmd=("${cmd[@]}" "$src" -o "$prefix$tmp") dst=${dst[i]:-$dst}
+			local cmd=("${cmd[@]}" "$src") dst=${dst[i]:-$dst}
 			log Warn || cmd+=(-q)
-			exec "${cmd[@]}" && {
+			cmd+=(-o "$prefix$tmp")
+			exec "${cmd[@]}" || {
+				prefix='$'
+				exec "${cmd[@]::${#cmd[@]}-1}" "$prefix$tmp"
+			} && {
 				cmd=("$prefix"*)
 				local file=$cmd.$ext
 				((${#cmd[@]} > 1)) && log Warn " - File has been downloaded multiple times, using '$file'"

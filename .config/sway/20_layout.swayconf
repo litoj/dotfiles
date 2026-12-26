@@ -30,6 +30,7 @@ for_window [app_id="ueberzugpp_.*"] exec ~/.config/sway/move_ueberzug.sh
 floating_modifier $Mod
 xwayland enable
 focus_on_window_activation focus
+for_window [urgent="latest"] focus
 focus_follows_mouse no
 focus_wrapping workspace
 mouse_warping output
